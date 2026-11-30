@@ -164,7 +164,8 @@ button, select {
 .lab-detail.is-guest .time-slot,
 .lab-detail.is-guest .seat.normal,
 .lab-detail.is-guest .seat.error,
-.lab-detail.is-guest .seat.hidden-seat {
+.lab-detail.is-guest .seat.hidden-seat,
+.lab-detail.is-guest .seat-student {
     cursor: default;
 }
 
@@ -570,6 +571,39 @@ button, select {
 }
 .legend-chip { display: inline-flex; align-items: center; gap: 6px; }
 
+/* ==========================================================================
+   [임시] 학생 좌석 배정 안내 바 — 본관 공사로 실습실을 교실처럼 쓰는 동안만
+   필요한 한시적 기능. 공사가 끝나면 이 블록(+ script.js의 관련 코드,
+   seat-student 관련 CSS)만 지우면 깔끔하게 제거할 수 있도록 분리해뒀다.
+   ========================================================================== */
+.student-assign-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 14px;
+    margin-bottom: 18px;
+    padding: 10px 14px;
+    background: var(--bg-subtle);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+}
+.student-assign-bar[hidden] { display: none; }
+.student-assign-bar__label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+.student-assign-bar__label small {
+    font-weight: 400;
+    color: var(--text-muted);
+}
+.btn-clear-students {
+    padding: 6px 12px;
+    font-size: 0.78rem;
+}
+.btn-clear-students[hidden] { display: none; }
+
 .time-slot-row {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -739,6 +773,27 @@ button, select {
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
+}
+
+/* [임시] 좌석에 배정된 학생 이름 — 클릭하면 입력/수정 prompt가 뜬다.
+   공사 기간 동안만 쓰는 기능이라 점선 구분선으로 다른 정보와 살짝 분리해둔다. */
+.seat-student {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border-strong);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+    cursor: pointer;
+}
+.seat-student:hover { color: var(--accent); }
+.seat-student--empty {
+    font-weight: 500;
+    color: var(--text-muted);
 }
 
 /* 상단 컬러 바 — 상태를 한눈에 스캔할 수 있도록 작은 점 대신 카드 상단 전체에 표시 */

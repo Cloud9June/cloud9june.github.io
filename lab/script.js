@@ -52,6 +52,10 @@ const descEl = document.getElementById("current-lab-desc");
 const editInfoBtn = document.getElementById("edit-info-btn");
 const toggleClosedBtn = document.getElementById("toggle-closed-btn");
 
+// [임시] 학생 좌석 배정 — 본관 공사로 실습실을 교실처럼 쓰는 동안만 쓰는 한시적 기능.
+const studentAssignBarEl = document.getElementById("student-assign-bar");
+const clearStudentNamesBtn = document.getElementById("clear-student-names-btn");
+
 const modal = document.getElementById("modal");
 const modalTitle = document.querySelector("#modal .modal-content h3");
 const issueSelect = document.getElementById("issue-select");
@@ -335,6 +339,9 @@ function updateLabAccessUI() {
   toggleClosedBtn.classList.toggle("is-closed-active", activeClosed);
   toggleClosedBtn.textContent = activeClosed ? "✅" : "🚧";
   toggleClosedBtn.title = activeClosed ? "점검/공사 종료하고 다시 운영" : "점검/공사 중으로 표시";
+
+  // [임시] 학생 좌석 배정 전체 지우기 — 담당자(전체관리자 포함)만 가능. 좌석 자체가 없으면 의미가 없다.
+  clearStudentNamesBtn.hidden = !canManage || isStructurallyEmptyLab();
 }
 
 // ----------------------------------------------------------
@@ -611,6 +618,7 @@ function loadLab(lab) {
   activeClosed = false;
   activeClosedReason = "";
   activeProgramsData = [];
+  studentAssignBarEl.hidden = true; // [임시] 실습실을 옮기는 동안 잠깐 이전 실습실의 바가 보이지 않도록
   updateLabAccessUI();
   renderSpecs();
 
@@ -694,6 +702,9 @@ function loadLab(lab) {
 
       if (isStructurallyEmpty) return; // 3번에서 고정 안내를 이미 표시했으므로 여기선 손대지 않는다.
 
+      // [임시] 점검 중이거나 좌석 자체가 없을 땐 학생 배정 바도 의미가 없으므로 같이 숨긴다.
+      studentAssignBarEl.hidden = activeClosed;
+
       if (activeClosed) {
         // 점검 중으로 바뀌면 좌석 리스너를 끊고 안내 박스로 교체한다 (좌석 데이터는 그대로 남아있음).
         if (seatsUnsub) {
@@ -755,6 +766,7 @@ function loadLab(lab) {
 
   // 3. 좌석을 애초에 배치한 적 없는 실습실은 점검 토글과 무관하게 항상 고정 안내만 표시한다.
   if (isStructurallyEmpty) {
+    studentAssignBarEl.hidden = true; // [임시] 좌석 자체가 없으니 학생 배정 바도 의미 없음
     seatGridEl.style.display = "block";
     seatGridEl.innerHTML = `
       <div class="maintenance-box">
@@ -1094,6 +1106,27 @@ function renderSeatGrid(lab, seatsData, totalNeeded) {
       }
 
       const currentNum = displayCounter;
+
+      // [임시] 학생 좌석 배정 — 좌석 상태 변경 모달과는 별개로, 이 칸만 따로 눌러서
+      // 이름을 입력/수정한다. stopPropagation으로 좌석 전체 클릭(상태 변경 모달)이 같이
+      // 열리지 않게 막는다. 공사가 끝나면 이 if 블록만 지우면 된다.
+      const studentEl = document.createElement("div");
+      studentEl.className = seat.studentName ? "seat-student" : "seat-student seat-student--empty";
+      studentEl.textContent = seat.studentName ? `👤 ${seat.studentName}` : "+ 이름 입력";
+      studentEl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!requireCanManage()) return;
+        const input = prompt(`${currentNum}번 자리에 앉은 학생 이름을 입력하세요 (비우면 지워집니다):`, seat.studentName || "");
+        if (input === null) return; // 취소
+        setDoc(doc(db, `labs/${lab.id}/seats`, `pos_${seat.id}`), { studentName: input.trim() }, { merge: true }).catch(
+          (error) => {
+            console.error("학생 이름 저장 실패:", error);
+            alert("저장하지 못했습니다: " + error.message);
+          }
+        );
+      });
+      seatDiv.appendChild(studentEl);
+
       seatDiv.addEventListener("click", () => {
         if (!requireCanManage()) return;
         openModal(seat, currentNum);
@@ -1173,11 +1206,38 @@ document.getElementById("save-btn").addEventListener("click", async () => {
   }
 
   try {
-    await setDoc(docRef, payload);
+    // merge:true로 저장한다 — 그렇지 않으면 이 문서에만 있는 다른 필드(예: [임시] 학생 이름 studentName)가
+    // 상태를 바꿀 때마다 통째로 사라진다. payload에 명시한 필드들은 그대로 덮어써지므로 동작은 같다.
+    await setDoc(docRef, payload, { merge: true });
     modal.classList.add("hidden");
   } catch (error) {
     console.error("좌석 상태 저장 실패:", error);
     alert("저장하지 못했습니다: " + error.message);
+  }
+});
+
+// ----------------------------------------------------------
+// 🧑‍🎓 [임시] 학생 좌석 배정 — 본관 공사 기간 동안 실습실을 교실처럼 쓰는 동안만 필요한 기능.
+// 좌석 상태(정상/고장)와는 별개로 좌석 문서에 studentName 필드만 추가로 기록한다.
+// 공사가 끝나면 이 블록 + renderSeatGrid의 관련 부분 + index.html·style.css의
+// student-assign-bar / seat-student 관련 부분만 지우면 깔끔하게 제거할 수 있다.
+// ----------------------------------------------------------
+clearStudentNamesBtn.addEventListener("click", async () => {
+  if (!requireCanManage()) return;
+  if (!activeLab) return;
+
+  const totalNeeded = activeLab.rows * activeLab.cols;
+  if (!confirm(`${activeLab.name}에 입력된 학생 이름을 모두 지울까요?\n(좌석 상태·사양 등 다른 정보는 그대로 유지됩니다)`)) return;
+
+  try {
+    const batch = writeBatch(db);
+    for (let i = 1; i <= totalNeeded; i++) {
+      batch.set(doc(db, `labs/${activeLab.id}/seats`, `pos_${i}`), { studentName: "" }, { merge: true });
+    }
+    await batch.commit();
+  } catch (error) {
+    console.error("학생 배정 일괄 삭제 실패:", error);
+    alert("지우지 못했습니다: " + error.message);
   }
 });
 
