@@ -38,22 +38,33 @@
 
 <div class="slider">
     <div class="slides" id="slides">
-        <img src="images/middleschool.jpg" alt="넥슨1">
-        <!-- <img src="images/nexon2.png" alt="넥슨2"> -->
+        <img src="eventImg/2th_exam.png" alt="exam1">
+        <img src="eventImg/intro_exam.png" alt="exam2">
     </div>
 </div>
 
-<!-- <script>
+<script>
     const slides = document.getElementById("slides");
+    const slideCount = slides.children.length;
     let current = 0;
 
+    // 사진마다 유지 시간을 다르게 둠
+    //   exam1(둠스데이 패러디, 8초) → 가볍게 보고 지나가는 내용이라 짧게
+    //   exam2(시험 유의사항, 25초) → 꼭 읽어야 하는 내용이라 길게
+    const HOLD_MS = [8000, 25000];
+
     function nextSlide() {
-        current = (current + 1) % 2;
+        current = (current + 1) % slideCount;
         slides.style.transform = `translateX(-${current * 100}%)`;
+        scheduleNext();
     }
 
-    setInterval(nextSlide, 30000);
-</script> -->
+    function scheduleNext() {
+        setTimeout(nextSlide, HOLD_MS[current]);
+    }
+
+    scheduleNext();
+</script>
 
 </body>
 </html>

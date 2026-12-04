@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>비디오월 분할 레이아웃 (지필평가 기간 오프라인용)</title>
+    <link rel="stylesheet" href="newStyle_offline.css">
+</head>
+<body>
+    <div class="container">
+
+        <!-- 1번 칼럼(세로 전체) : 시험 안내 이미지 1 -->
+        <div class="item img1-area" data-accent="examimg">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <img src="../eventImg/intro_exam.png" alt="시험 안내 이미지 1" class="merged-img">
+        </div>
+
+        <!-- 2번 칼럼(세로 전체) : 시험 안내 이미지 2 -->
+        <div class="item img2-area" data-accent="examimg">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <img src="../eventImg/2th_exam.png" alt="시험 안내 이미지 2" class="merged-img">
+        </div>
+
+        <!-- 3번 칼럼 위 : 진학 정보 -->
+        <div class="item admission-area" data-accent="admission">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <iframe src="uniIndex.html" frameborder="0"></iframe>
+        </div>
+
+        <!-- 3번 칼럼 아래 : 취업 정보 -->
+        <div class="item employment-area" data-accent="employment">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <iframe src="employmentIndex.html" frameborder="0"></iframe>
+        </div>
+
+        <!-- 4번 칼럼 위 : 급식 안내 -->
+        <div class="item meal-area" data-accent="meal">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <iframe src="exam_week_meal.html" frameborder="0"></iframe>
+        </div>
+
+        <!-- 4번 칼럼 아래 : 4일간 시정표 -->
+        <div class="item empty-area" data-accent="timetable">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <iframe src="exam_week_timetable.html" frameborder="0"></iframe>
+        </div>
+
+    </div>
+</body>
+</html>

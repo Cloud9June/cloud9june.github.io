@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>지필평가 기간 시정표</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: 'Pretendard', 'Malgun Gothic', 'Segoe UI', sans-serif;
+        background:
+            radial-gradient(ellipse at 15% 0%, rgba(240, 168, 48, 0.18) 0%, transparent 50%),
+            linear-gradient(160deg, #fff8ea 0%, #fdf5ff 55%, #eef6ff 100%);
+    }
+
+    .stage {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 2.2vmin 2.6vmin;
+    }
+
+    .header {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1vmin;
+        padding-bottom: 1.4vmin;
+        flex-shrink: 0;
+    }
+    .header .dot {
+        width: 1.3vmin;
+        height: 1.3vmin;
+        border-radius: 50%;
+        background: #f0a830;
+        box-shadow: 0 0 0.8vmin rgba(240, 168, 48, 0.55);
+    }
+    .header .title {
+        font-size: 2.5vmin;
+        font-weight: 800;
+        color: #3c2c0f;
+        letter-spacing: 0.01em;
+    }
+
+    /* 4일치 요약 칩 — 참고용 */
+    .day-chips {
+        flex-shrink: 0;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1vmin;
+        padding-bottom: 1.4vmin;
+    }
+    .day-chip {
+        background: rgba(255, 255, 255, 0.6);
+        border: 0.1vmin solid rgba(60, 44, 15, 0.1);
+        border-radius: 0.9vmin;
+        padding: 0.7vmin 0.5vmin;
+        text-align: center;
+    }
+    .day-chip.is-today {
+        background: #f0a830;
+        border-color: #f0a830;
+    }
+    .day-chip .dow {
+        font-size: 1.35vmin;
+        font-weight: 800;
+        color: #3c2c0f;
+    }
+    .day-chip.is-today .dow { color: #fff; }
+    .day-chip .date {
+        font-size: 1.05vmin;
+        font-weight: 600;
+        color: #8a7556;
+        margin-top: 0.1vmin;
+    }
+    .day-chip.is-today .date { color: rgba(255,255,255,0.85); }
+
+    /* 오늘(또는 기본) 하루를 크게 보여주는 메인 영역 */
+    .hero {
+        flex: 1;
+        min-height: 0;
+        background: #ffffff;
+        border: 0.14vmin solid rgba(60, 44, 15, 0.08);
+        border-radius: 1.6vmin;
+        box-shadow: 0 0.6vmin 1.4vmin rgba(60, 44, 15, 0.08);
+        display: flex;
+        flex-direction: column;
+        padding: 2vmin 2.4vmin;
+        gap: 0.8vmin;
+        min-height: 0;
+    }
+
+    /* 상태+카운트다운 — 남는 세로 공간을 모두 차지하며 가운데 정렬 */
+    .hero-main {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 1vmin;
+    }
+
+    .hero-label {
+        font-size: clamp(1.3vmin, 3vh, 2.4vmin);
+        font-weight: 700;
+        color: #a9742a;
+        letter-spacing: 0.02em;
+    }
+    .hero-countdown {
+        font-size: clamp(4vmin, 11vh, 15vmin);
+        font-weight: 900;
+        color: #f0a830;
+        line-height: 1.1;
+    }
+    .hero-countdown .unit {
+        font-size: clamp(2vmin, 4.5vh, 6vmin);
+        font-weight: 800;
+        margin-left: 0.4vmin;
+        color: #c88a1f;
+    }
+
+    .hero-bottom {
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6vmin;
+    }
+
+    /* 타임라인 바 */
+    .timeline {
+        flex-shrink: 0;
+        display: flex;
+        width: 100%;
+        height: 5.5vmin;
+        border-radius: 0.8vmin;
+        overflow: hidden;
+        position: relative;
+    }
+    .tl-seg {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1vmin;
+        font-weight: 700;
+        color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        position: relative;
+    }
+    .tl-seg.period { background: #f0a830; }
+    .tl-seg.gap { background: #e7d6b4; color: #6b5a3e; }
+    .tl-seg.period.is-current { background: #c8790a; }
+    .tl-seg.gap.is-current { background: #d8c094; }
+    .tl-now-marker {
+        position: absolute;
+        top: -0.6vmin;
+        bottom: -0.6vmin;
+        width: 0.3vmin;
+        background: #3c2c0f;
+        border-radius: 999px;
+        z-index: 3;
+    }
+
+    .timeline-labels {
+        flex-shrink: 0;
+        display: flex;
+        width: 100%;
+    }
+    .tl-label {
+        font-size: 1.15vmin;
+        font-weight: 700;
+        color: #3c2c0f;
+        text-align: center;
+        padding-top: 0.4vmin;
+    }
+
+    .hero-notes {
+        flex-shrink: 0;
+        margin-top: 0.4vmin;
+    }
+    .hero-notes p {
+        font-size: 1.15vmin;
+        font-weight: 500;
+        color: #8a7556;
+        line-height: 1.5;
+        word-break: keep-all;
+    }
+
+    .footer {
+        flex-shrink: 0;
+        margin-top: 1.4vmin;
+        padding: 0.9vmin 2vmin;
+        background: rgba(255, 255, 255, 0.75);
+        border: 0.1vmin solid rgba(60, 44, 15, 0.08);
+        border-radius: 1vmin;
+        font-size: 1.2vmin;
+        font-weight: 600;
+        color: #6b5a3e;
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+    <div class="stage">
+        <div class="header">
+            <span class="dot"></span>
+            <span class="title">지필평가 기간 시정표</span>
+        </div>
+
+        <div class="day-chips" id="dayChips"></div>
+
+        <div class="hero" id="hero"></div>
+
+        <div class="footer">학년에 따라 시험 과목은 다를 수 있습니다. 교실 입실은 방송 안내에 따라주세요.</div>
+    </div>
+
+    <script>
+        const TIMETABLE_DATA = [
+            {
+                dow: '월', date: '2026-12-07',
+                periods: [
+                    { name: '조회', time: '09:30-09:50' },
+                    { name: '1교시', time: '10:20-11:10' },
+                    { name: '2교시', time: '11:30-12:20' }
+                ],
+                notes: [
+                    '쉬는 시간은 20분이며, 학생들은 7분 전 입실 안내 방송에 따라 교실에 입실하시기 바랍니다.',
+                    '2교시 후 급식은 급식 순서에 따라 진행합니다.'
+                ]
+            },
+            {
+                dow: '화', date: '2026-12-08',
+                periods: [
+                    { name: '조회', time: '09:30-09:50' },
+                    { name: '1교시', time: '10:20-11:10' },
+                    { name: '2교시', time: '11:30-12:20' }
+                ],
+                notes: [
+                    '쉬는 시간은 20분이며, 학생들은 7분 전 입실 안내 방송에 따라 교실에 입실하시기 바랍니다.',
+                    '2교시 후 급식은 급식 순서에 따라 진행합니다.'
+                ]
+            },
+            {
+                dow: '수', date: '2026-12-09',
+                periods: [
+                    { name: '조회', time: '09:30-09:50' },
+                    { name: '1교시', time: '10:20-11:10' },
+                    { name: '2교시', time: '11:30-12:20' }
+                ],
+                notes: [
+                    '쉬는 시간은 20분이며, 학생들은 7분 전 입실 안내 방송에 따라 교실에 입실하시기 바랍니다.',
+                    '2교시 후 급식은 급식 순서에 따라 진행합니다.'
+                ]
+            },
+            {
+                dow: '목', date: '2026-12-10',
+                periods: [
+                    { name: '조회', time: '08:50-09:00' },
+                    { name: '1교시', time: '09:30-10:20' },
+                    { name: '2교시', time: '10:40-11:30' }
+                ],
+                notes: [
+                    '쉬는 시간은 20분이며, 학생들은 7분 전 입실 안내 방송에 따라 교실에 입실하시기 바랍니다.'
+                ]
+            }
+        ];
+
+        function toMin(hhmm) {
+            const [h, m] = hhmm.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function fmtMin(totalMin) {
+            const h = Math.floor(totalMin / 60);
+            const m = totalMin % 60;
+            return h > 0 ? `${h}시간 ${m}분` : `${m}분`;
+        }
+
+        function fmtClock(totalMin) {
+            const h = String(Math.floor(totalMin / 60)).padStart(2, '0');
+            const m = String(totalMin % 60).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        function todayStr() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const mo = String(d.getMonth() + 1).padStart(2, '0');
+            const da = String(d.getDate()).padStart(2, '0');
+            return `${y}-${mo}-${da}`;
+        }
+
+        // 조회/1교시/2교시 + 그 사이 쉬는시간(실제 시각 차로 계산)을
+        // 하나로 이어붙인 타임라인 세그먼트 배열 생성
+        function buildSegments(day) {
+            const segs = [];
+            day.periods.forEach((p, i) => {
+                const [s, e] = p.time.split('-').map(toMin);
+                if (i > 0) {
+                    const prevEnd = toMin(day.periods[i - 1].time.split('-')[1]);
+                    if (s > prevEnd) {
+                        segs.push({ type: 'gap', name: '쉬는시간', start: prevEnd, end: s });
+                    }
+                }
+                segs.push({ type: 'period', name: p.name, start: s, end: e });
+            });
+            return segs;
+        }
+
+        function renderChips(today) {
+            document.getElementById('dayChips').innerHTML = TIMETABLE_DATA.map(d => `
+                <div class="day-chip${d.date === today ? ' is-today' : ''}">
+                    <div class="dow">${d.dow}</div>
+                    <div class="date">${d.date.slice(5).replace('-', '/')}</div>
+                </div>
+            `).join('');
+        }
+
+        function renderHero(today) {
+            const hero = document.getElementById('hero');
+            let day = TIMETABLE_DATA.find(d => d.date === today);
+            let isLive = true;
+            if (!day) {
+                // 지필평가 기간이 아닐 때는 첫째 날을 예시로 보여줌 (실시간 카운트다운 없이)
+                day = TIMETABLE_DATA[0];
+                isLive = false;
+            }
+
+            const segs = buildSegments(day);
+            const dayStart = segs[0].start;
+            const dayEnd = segs[segs.length - 1].end;
+            const totalSpan = dayEnd - dayStart;
+
+            const now = new Date();
+            const nowMin = now.getHours() * 60 + now.getMinutes();
+
+            let statusHtml = '';
+            let countdownHtml = '';
+            let nowMarkerPct = null;
+
+            if (isLive) {
+                if (nowMin < dayStart) {
+                    statusHtml = `오늘(${day.dow}) 시정표 — ${day.periods[0].name} 시작 전`;
+                    countdownHtml = `${fmtMin(dayStart - nowMin)}<span class="unit">후 조회 시작</span>`;
+                } else if (nowMin >= dayEnd) {
+                    statusHtml = `오늘(${day.dow}) 지필평가 일정 종료`;
+                    countdownHtml = `수고하셨습니다`;
+                } else {
+                    const cur = segs.find(s => nowMin >= s.start && nowMin < s.end);
+                    nowMarkerPct = ((nowMin - dayStart) / totalSpan) * 100;
+                    if (cur.type === 'period') {
+                        statusHtml = `지금 <b>${cur.name}</b> 진행 중`;
+                        countdownHtml = `${fmtMin(cur.end - nowMin)}<span class="unit">후 종료</span>`;
+                    } else {
+                        const next = segs[segs.indexOf(cur) + 1];
+                        statusHtml = `지금 <b>쉬는 시간</b>`;
+                        countdownHtml = `${fmtMin(cur.end - nowMin)}<span class="unit">후 ${next.name} 시작</span>`;
+                    }
+                }
+            } else {
+                statusHtml = `지필평가 시정표 예시 (${day.dow}, ${day.date})`;
+                countdownHtml = `${fmtClock(dayStart)}<span class="unit">조회 시작</span>`;
+            }
+
+            const segsHtml = segs.map(s => {
+                const pct = ((s.end - s.start) / totalSpan) * 100;
+                const isCur = isLive && nowMin >= s.start && nowMin < s.end;
+                return `<div class="tl-seg ${s.type}${isCur ? ' is-current' : ''}" style="width:${pct}%">${s.name}</div>`;
+            }).join('');
+
+            const labelsHtml = segs.map(s => {
+                const pct = ((s.end - s.start) / totalSpan) * 100;
+                return `<div class="tl-label" style="width:${pct}%">${fmtClock(s.start)}</div>`;
+            }).join('') + `<div class="tl-label" style="width:0">${fmtClock(dayEnd)}</div>`;
+
+            hero.innerHTML = `
+                <div class="hero-main">
+                    <div class="hero-label">${statusHtml}</div>
+                    <div class="hero-countdown">${countdownHtml}</div>
+                </div>
+                <div class="hero-bottom">
+                    <div class="timeline">
+                        ${segsHtml}
+                        ${nowMarkerPct !== null ? `<div class="tl-now-marker" style="left:${nowMarkerPct}%"></div>` : ''}
+                    </div>
+                    <div class="timeline-labels">${labelsHtml}</div>
+                    <div class="hero-notes">
+                        ${day.notes.map(n => `<p>※ ${n}</p>`).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function render() {
+            const today = todayStr();
+            renderChips(today);
+            renderHero(today);
+        }
+
+        render();
+        setInterval(render, 60 * 1000);
+    </script>
+</body>
+</html> 

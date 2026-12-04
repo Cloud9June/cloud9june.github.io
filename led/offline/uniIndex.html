@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>대학 진학 현황</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+        --ink: #223050;
+        --sub-ink: #7986a3;
+        --line: rgba(34, 48, 80, 0.1);
+        --card-bg: #ffffff;
+        --sky: #4fa0ff;
+        --pink: #ff6b9d;
+        --mint: #22c3a6;
+        --sun: #ffb224;
+        --violet: #8b7cf6;
+    }
+
+    html, body {
+        width: 100%; height: 100%;
+        overflow: hidden;
+        font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+    }
+
+    /* 비디오월 iframe 슬롯에 그대로 들어갈 페이지. 바깥 .item이 테두리/그림자/
+       코너 브라켓을 처리하므로 여기선 내용만 채움. 전부 vmin 기준이라 슬롯
+       크기·비율에 상관없이 대응됨 */
+    .stage {
+        position: relative;
+        width: 100%; height: 100%;
+        overflow: hidden;
+        /* 예전엔 radial-gradient 2겹 + linear-gradient 1겹이었는데, 비디오월에
+           연결된 저사양 노트북(소프트웨어 렌더링에 가까운 구형 GPU)에서는 이렇게
+           겹친 그라디언트 배경이 앞쪽 학생증 카드가 움직일 때마다 다시 계산돼야
+           하는 비용이 꽤 커서, 1장 뒤로 넘어가는 타이밍이 밀리는 원인 중 하나였을
+           수 있음. 느낌은 비슷하게 유지하면서 radial-gradient 1겹만 남김 */
+        background:
+            radial-gradient(ellipse at 20% 0%, rgba(255, 182, 213, 0.45) 0%, transparent 48%),
+            linear-gradient(160deg, #eaf5ff 0%, #fdf3f7 55%, #fff9ec 100%);
+    }
+
+    /* ---------------- 배경 반짝임(별가루) ---------------- */
+    .twinkle-layer {
+        position: absolute; inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        overflow: hidden;
+    }
+    .twinkle {
+        position: absolute;
+        width: 0.5vmin; height: 0.5vmin;
+        border-radius: 50%;
+        opacity: 0;
+        /* 예전엔 box-shadow로 은은한 번짐까지 줬는데, box-shadow 블러는 입자마다
+           매 프레임 다시 계산해야 해서 저사양 PC에서는 계속 백그라운드로 돌아가는
+           이 반짝임 효과 하나만으로도 다른 패널들과 합쳐져 버벅임의 원인이 될 수 있음.
+           그래서 블러 없이 색만 채운 단순한 점으로 바꿔서 항상 켜져 있는 애니메이션의
+           부담을 크게 줄임 (transform/opacity만 쓰는 가벼운 애니메이션으로 유지) */
+        background: currentColor;
+        animation: twinkleFade 3.4s ease-in-out infinite;
+    }
+    @keyframes twinkleFade {
+        0%, 100% { opacity: 0; transform: scale(0.6); }
+        50% { opacity: 0.8; transform: scale(1.3); }
+    }
+
+    /* 새 합격생이 추가됐을 때만 터지는 꽃가루/별가루 */
+    .confetti-canvas {
+        position: absolute; inset: 0;
+        z-index: 9;
+        width: 100%; height: 100%;
+        pointer-events: none;
+    }
+
+    /* ---------------- 상단 고정 라벨 ---------------- */
+    .eyebrow {
+        position: absolute;
+        top: 2.2vmin; left: 50%;
+        transform: translateX(-50%);
+        display: flex; align-items: center; gap: 0.7vmin;
+        font-size: 1.8vmin;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        color: var(--ink);
+        white-space: nowrap;
+        z-index: 2;
+        background: rgba(255, 255, 255, 0.72);
+        padding: 0.65vmin 1.8vmin;
+        border-radius: 999px;
+        box-shadow: 0 0.3vmin 1vmin rgba(34, 48, 80, 0.08);
+    }
+    .eyebrow .dot {
+        width: 0.6vmin; height: 0.6vmin;
+        border-radius: 50%;
+        background: var(--pink);
+        animation: blinkDot 1.4s ease-in-out infinite;
+    }
+    @keyframes blinkDot { 50% { opacity: 0.25; } }
+
+    /* =====================================================================
+       뒤쪽: 전체 합격자 명단 그리드 (강조 효과 없이 담담하게 쭉 나열)
+       ===================================================================== */
+    .grid-wrap {
+        position: absolute;
+        top: 9vmin; left: 3.2vmin; right: 3.2vmin; bottom: 3vmin;
+        overflow: hidden;
+        z-index: 1;
+        /* 아웃포커싱(흐림)도 시도해봤는데, 그러면 뒤쪽 전체 명단 글자가 안 읽혀서
+           "내 이름 찾아보기" 같은 실제 용도가 없어짐. 그래서 흐림 없이, 앞쪽
+           학생증이 도드라져 보이도록 톤만 다운하는 기존 방식으로 되돌림 */
+        opacity: 0.55;
+    }
+
+    /* 열/행 개수와 --grid-scale(카드 내부 글씨·여백 배율)은 JS가 데이터 개수와
+       화면 크기에 맞춰 계산해서 넣어줌 — 데이터가 많아질수록 칸 수가 늘고
+       카드는 작아지면서, 항상 한 화면 안에 전부 들어오도록 함(페이지 넘김 없음) */
+    .card-grid {
+        position: absolute; inset: 0;
+        display: grid;
+        gap: 0.9vmin;
+        opacity: 0;
+        transition: opacity 0.6s ease;
+    }
+    .card-grid.show { opacity: 1; }
+
+    .mini-card {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        background: var(--card-bg);
+        border: calc(0.1vmin * var(--grid-scale, 1)) solid var(--line);
+        border-radius: calc(1vmin * var(--grid-scale, 1));
+        padding: calc(1.5vmin * var(--grid-scale, 1)) calc(1.3vmin * var(--grid-scale, 1)) calc(1.1vmin * var(--grid-scale, 1));
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: calc(0.35vmin * var(--grid-scale, 1));
+        overflow: hidden;
+        /* 명단 카드는 개수가 많아질 수 있어서(최대 수십 장), 카드 한 장당 블러
+           그림자 비용이 쌓이면 저사양 PC에서 부담이 큼. 이미 테두리(border)로
+           카드 구분이 되기 때문에, box-shadow는 아예 빼서 블러 계산 자체를
+           없앰(수십 장 × 매 리플로우마다의 블러 비용을 제거) */
+    }
+    .mini-card::before {
+        content: '';
+        position: absolute; top: 0; left: 0; right: 0;
+        height: calc(0.45vmin * var(--grid-scale, 1));
+        background: var(--uni-color, var(--sky));
+    }
+    .mini-card .uni {
+        font-size: calc(1.75vmin * var(--grid-scale, 1));
+        font-weight: 800;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mini-card .dept {
+        font-size: calc(1.35vmin * var(--grid-scale, 1));
+        font-weight: 700;
+        color: var(--uni-color, var(--sky));
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mini-card .divider {
+        height: 1px;
+        background: var(--line);
+        margin: calc(0.3vmin * var(--grid-scale, 1)) 0;
+    }
+    .mini-card .school-row {
+        display: flex;
+        align-items: baseline;
+        gap: calc(0.6vmin * var(--grid-scale, 1));
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    .mini-card .school-dept {
+        font-size: calc(1.15vmin * var(--grid-scale, 1));
+        font-weight: 600;
+        color: var(--sub-ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .mini-card .student {
+        font-size: calc(1.2vmin * var(--grid-scale, 1));
+        font-weight: 800;
+        color: var(--ink);
+        letter-spacing: 0.03em;
+        flex-shrink: 0;
+    }
+
+    .empty-msg {
+        grid-column: 1 / -1;
+        text-align: center;
+        color: var(--sub-ink);
+        font-size: 1.8vmin;
+        padding-top: 2vmin;
+    }
+
+    /* =====================================================================
+       앞쪽: 화면 중앙의 "진짜 학생증" 느낌 세로형 카드 슬라이드쇼
+       ===================================================================== */
+    .id-card-wrap {
+        position: absolute;
+        top: 50%; left: 50%;
+        /* scale()은 폭 자체를 늘리는 게 아니라 카드 전체(글씨 포함)를 통째로
+           확대해서 보여주는 용도 — 그래야 내부 글씨까지 같이 커 보임 */
+        transform: translate(-50%, -50%) scale(1.3);
+        z-index: 5;
+        width: 25vmin;
+    }
+
+    .id-card {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 5 / 8;
+        background: var(--card-bg);
+        border-radius: 1.6vmin;
+        /* 그림자 블러 반경을 크게 주면(예전 3.6vmin) 카드가 움직이는(opacity/transform
+           전환되는) 매 프레임마다 블러를 다시 계산해야 해서 저사양 PC에서 끊김의
+           원인이 될 수 있음. 블러를 한 번 더 줄이고, inset 흰 테두리 그림자는 실제
+           테두리(border)로 바꿔서 겹친 box-shadow 레이어 자체를 하나 줄임 */
+        box-shadow: 0 0.5vmin 1vmin rgba(34, 48, 80, 0.22);
+        border: 0.12vmin solid rgba(255, 255, 255, 0.9);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        opacity: 0;
+        transform: translateY(1.2vmin) scale(0.95) rotate(-1.5deg);
+        transition: opacity 0.6s ease, transform 0.6s ease;
+        /* 뒤쪽(내려가는) 목줄보다는 위, 앞쪽(올라가는) 목줄보다는 아래에 오도록
+           z-index를 명시해서, 카드 자체의 z-index 값에 상관없이 순서가 고정되게 함 */
+        z-index: 3;
+        /* 등장/퇴장 때마다 opacity·transform이 바뀌는 요소라는 걸 미리 브라우저에
+           알려줘서, 매번 새로 레이어를 계산하지 않고 전용 레이어로 승격해두게 함
+           → 저사양 GPU에서도 전환이 매끄럽게 유지되도록 돕는 힌트 */
+        will-change: opacity, transform;
+    }
+    .id-card.show {
+        opacity: 1;
+        transform: translateY(0) scale(1) rotate(0);
+    }
+    /* 퇴장: 목줄이 먼저 빠르게 사라진 "다음에" 카드가 중력 받듯 가속하며
+       아래로 떨어져 사라짐 (등장 때의 역재생이 아니라 별도의 전환/목표값을 사용) */
+    .id-card.drop {
+        opacity: 0;
+        transform: translateY(48vmin) scale(0.92) rotate(5deg);
+        transition: opacity 0.42s cubic-bezier(0.55, 0.06, 0.68, 0.19),
+                    transform 0.46s cubic-bezier(0.55, 0.06, 0.68, 0.19);
+    }
+    /* drop 상태에서 다음 등장을 준비하려고 기본 위치로 되돌릴 때,
+       그 복귀 자체가 보이는 애니메이션처럼 재생되지 않도록 순간적으로 transition을 끔 */
+    .id-card.no-anim {
+        transition: none !important;
+    }
+
+    /* ---------------- 목줄(랜야드) ----------------
+       저사양 비디오월 노트북에서는 stroke-dashoffset 기반의 "그렸다 지웠다" 효과가
+       CPU 부담이 커서 다른 패널들과 같이 돌리면 끈만 멈춰 보이는 문제가 있었음.
+       opacity 이중 안전장치를 넣어도 여전히 해결되지 않아, 결국 이 효과 자체를
+       빼고 카드 애니메이션(가볍게 GPU로 처리되는 opacity/transform)만 남김.
+       펀치홀 장식(.id-hole)은 학생증 디자인 요소로 그대로 유지함 */
+
+    /* 목걸이줄을 끼우는 구멍처럼 보이게 하는 장식 */
+    .id-hole {
+        position: absolute;
+        top: 0.9vmin; left: 50%;
+        transform: translateX(-50%);
+        width: 3.4vmin; height: 0.9vmin;
+        border-radius: 999px;
+        background: #dbe2ee;
+        box-shadow: inset 0 0.15vmin 0.3vmin rgba(34, 48, 80, 0.3);
+        z-index: 4;
+    }
+
+    .id-band {
+        padding: 2.6vmin 1.5vmin 1vmin;
+        display: flex;
+        align-items: center;
+        gap: 0.7vmin;
+        color: #fff;
+        background: var(--uni-color, var(--sky));
+    }
+    .id-band .cap { font-size: 2vmin; line-height: 1; flex-shrink: 0; }
+    .id-band-text { min-width: 0; }
+    .id-uni-name {
+        font-size: 1.5vmin;
+        font-weight: 900;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .id-band-sub {
+        font-size: 0.85vmin;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        opacity: 0.9;
+    }
+
+    .id-photo-wrap {
+        display: flex;
+        justify-content: center;
+        padding: 1.8vmin 0 0.9vmin;
+    }
+    .id-photo {
+        width: 9vmin; height: 11vmin;
+        border-radius: 0.6vmin;
+        background: #eef2f8;
+        border: 0.12vmin solid #dde5f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+    .id-photo svg { width: 66%; height: 66%; }
+
+    .id-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 0.5vmin 1.6vmin 1.1vmin;
+    }
+    .id-name {
+        font-size: 2.7vmin;
+        font-weight: 900;
+        color: var(--ink);
+        letter-spacing: 0.08em;
+        margin-top: 0.5vmin;
+    }
+    .id-dept {
+        font-size: 1.75vmin;
+        font-weight: 700;
+        color: var(--uni-color, var(--sky));
+        margin-top: 0.7vmin;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
+    }
+    .id-divider {
+        width: 55%;
+        height: 1px;
+        background: var(--line);
+        margin: 1.1vmin 0 0;
+    }
+    /* 위쪽(이름/학과)과 아래쪽(출신고교) 사이 남는 공간을 여기로 밀어서
+       카드 아래가 비어 보이지 않고 전체적으로 균형 있게 꽉 차 보이게 함 */
+    .id-origin {
+        margin-top: auto;
+        padding-top: 0.8vmin;
+        font-size: 1.4vmin;
+        font-weight: 600;
+        color: var(--sub-ink);
+        line-height: 1.5;
+        word-break: keep-all; /* "졸업예정" 같은 단어가 중간에 쪼개져 줄바꿈되는 것 방지 */
+    }
+    .id-origin b {
+        color: var(--ink);
+        font-weight: 800;
+    }
+
+    /* 바코드 느낌의 줄무늬 패턴이 카드 전환 시 살짝 늦게 그려지며 어색해
+       보여서, 그냥 위쪽 띠와 같은 포인트 컬러로 얇게 칠하는 방식으로 변경 */
+    .id-stripe {
+        height: 0.8vmin;
+        background: var(--uni-color, var(--sky));
+        opacity: 0.85;
+    }
+
+</style>
+</head>
+<body>
+
+    <div class="stage">
+
+        <div class="twinkle-layer" id="twinkleLayer"></div>
+        <canvas class="confetti-canvas" id="confettiCanvas"></canvas>
+
+        <div class="eyebrow"><span class="dot"></span>2027학년도 대학 진학 현황</div>
+
+        <!-- 뒤쪽: 전체 명단 (강조 없이 담담하게, 데이터 수에 맞춰 칸 크기 자동 조절) -->
+        <div class="grid-wrap" id="gridWrap">
+            <div class="card-grid" id="cardGrid"></div>
+        </div>
+
+        <!-- 앞쪽: 세로형 학생증 슬라이드쇼 (한 명씩) -->
+        <div class="id-card-wrap">
+            <div class="id-card" id="idCard">
+                <div class="id-hole"></div>
+                <div class="id-band" id="idBand">
+                    <span class="cap">🎓</span>
+                    <div class="id-band-text">
+                        <div class="id-uni-name" id="idUniName">서울대학교</div>
+                        <div class="id-band-sub">STUDENT ID · 학생증</div>
+                    </div>
+                </div>
+                <div class="id-photo-wrap">
+                    <div class="id-photo">
+                        <!-- 성별 구분 없는 일반 사람 아이콘 + 학사모.
+                             그냥 사람 모양만 있으면 "사진이 비어있다"는 느낌이 강해서,
+                             학사모를 씌워 "졸업생 자리"라는 의도가 드러나도록 함
+                             (이모지 대신 벡터로 그려서 기기별로 깨지지 않게 함) -->
+                        <svg viewBox="0 0 100 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8 128 C8 96 28 80 50 80 C72 80 92 96 92 128 Z" fill="#9fb3d6"/>
+                            <circle cx="50" cy="50" r="26" fill="#9fb3d6"/>
+                            <rect x="38" y="27" width="24" height="11" rx="2" fill="#6f84b8"/>
+                            <polygon points="50,13 91,27 50,41 9,27" fill="#6f84b8"/>
+                            <line x1="51" y1="28" x2="70" y2="46" stroke="#6f84b8" stroke-width="2.6" stroke-linecap="round"/>
+                            <circle cx="70" cy="46" r="3.2" fill="#6f84b8"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="id-body">
+                    <div class="id-name" id="idStudentName">김O수</div>
+                    <div class="id-dept" id="idUniDept">컴퓨터공학부</div>
+                    <div class="id-divider"></div>
+                    <div class="id-origin"><b>성일정보고등학교</b> <span id="idSchoolDept">컴퓨터정보과</span> 졸업예정</div>
+                </div>
+                <div class="id-stripe"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // ====================================================================
+        // 구글 스프레드시트 구성 (code.gs의 getAdmissionData()가 반환하는 모양)
+        //   연번 → no / 대학명 → university / 학과및전공(대학) → universityDept
+        //   전형유형 → admissionType (※ 화면에는 표시하지 않음, 데이터만 가지고 있음)
+        //   학생명 → studentName / 학과(고교) → schoolDept
+        // 로컬에서 바로 열어 프론트만 미리 볼 때 쓰는 더미 데이터
+        // ====================================================================
+        const DUMMY_DATA = [
+            { no: 1, university: '중앙대', universityDept: '소프트웨어학부', admissionType: '외국인', studentName: '신에론', schoolDept: '스마트웹콘텐츠과' },
+            { no: 2, university: '경희대', universityDept: '경제학과', admissionType: '외국인', studentName: '황보광호', schoolDept: '금융경영과' },
+            { no: 3, university: '가천대학교', universityDept: '경영학과', admissionType: '종합', studentName: '전유경', schoolDept: '회계정보과' },
+            { no: 4, university: '가천대학교', universityDept: '경영학과', admissionType: '종합', studentName: '장인호', schoolDept: '회계정보과' },
+            { no: 5, university: '한국공학대학교', universityDept: 'AI소프트웨어학과', admissionType: '조기취업', studentName: '이준서', schoolDept: '스마트웹콘텐츠과' },
+            { no: 6, university: '한국기술교육대학교', universityDept: '디스플레이공학과_충남형계약학과', admissionType: '조기취업', studentName: '정세범', schoolDept: '스마트웹콘텐츠과' },
+            { no: 7, university: '수원대학교', universityDept: '간호학과', admissionType: '종합', studentName: '고연진', schoolDept: '회계정보과' },
+            { no: 8, university: '수원대학교', universityDept: '소방재난공학과', admissionType: '종합', studentName: '홍정현', schoolDept: '소프트웨어개발과' },
+            { no: 9, university: '안양대학교', universityDept: 'AI학부(AI융합전공)', admissionType: '교과', studentName: '이재훈', schoolDept: '소프트웨어개발과' },
+            { no: 10, university: '건양대학교', universityDept: '글로벌의료뷰티학전공', admissionType: '실기', studentName: '이하은', schoolDept: '창업마케팅과' },
+            { no: 11, university: '경동대학교', universityDept: '경영학과', admissionType: '종합', studentName: '김지민', schoolDept: '회계정보과' },
+            { no: 12, university: '경동대학교', universityDept: '경영학과', admissionType: '특성화', studentName: '박성재', schoolDept: '금융경영과' },
+            { no: 13, university: '나사렛대학교', universityDept: '태권도학과', admissionType: '실기', studentName: '최한별', schoolDept: '부사관과' },
+            { no: 14, university: '동명대학교', universityDept: '뷰티케어학과', admissionType: '종합', studentName: '이하은', schoolDept: '창업마케팅과' },
+            { no: 15, university: '동신대학교', universityDept: '뷰티미용학과', admissionType: '교과', studentName: '이하은', schoolDept: '창업마케팅과' },
+            { no: 16, university: '동양대학교', universityDept: '디지털트윈소프트웨어학과', admissionType: '기타', studentName: '이재훈', schoolDept: '소프트웨어개발과' },
+            { no: 17, university: '청주대학교', universityDept: '테이터사이언스학과', admissionType: '특성화', studentName: '박영민', schoolDept: '소프트웨어개발과' },
+            { no: 18, university: '청주대학교', universityDept: '인공지능소프트웨어학과', admissionType: '교과', studentName: '강지원', schoolDept: '소프트웨어개발과' },
+        ];
+
+        const RESIZE_DEBOUNCE_MS = 300;
+        // 합격자 명단은 하루에도 몇 번 안 늘어나는 데이터라 자주 확인할 필요가
+        // 없음. 학생들도 등교/점심/하교 시간에 주로 보고 수업 시간엔 안 보니,
+        // 1시간에 한 번만 확인해도 충분함. 폴링할 때마다 구글 서버 왕복 +
+        // (데이터가 바뀌었을 때) 명단 전체 다시 그리기 비용이 드는데, 저사양
+        // PC에서는 이게 누적되면서 버벅임의 원인이 될 수 있어 주기를 늘려서
+        // 전체적인 부담을 줄임
+        const POLL_INTERVAL_MS = 60 * 60 * 1000;   // 스프레드시트를 다시 확인하는 주기 (1시간)
+
+        const FRONT_HOLD_MS = 4500;        // 앞쪽 학생증: 한 명이 떠있는 시간
+        const CARD_DROP_WAIT_MS = 480;     // 카드가 아래로 떨어져 사라지는 애니메이션 대기
+
+        const UNI_PALETTE = ['#4fa0ff', '#ff6b9d', '#22c3a6', '#f6ad37', '#8b7cf6', '#2ec4b6', '#ef6461', '#3fb6e0'];
+        const TWINKLE_PALETTE = ['#ff8fab', '#4fa0ff', '#22c3a6', '#ffc233', '#b39ddb'];
+        const CONFETTI_COLORS = ['#ff6b9d', '#4fa0ff', '#22c3a6', '#ffc233', '#8b7cf6', '#ffffff'];
+
+        const gridWrap = document.getElementById('gridWrap');
+        const cardGrid = document.getElementById('cardGrid');
+        const twinkleLayer = document.getElementById('twinkleLayer');
+
+        const idCard = document.getElementById('idCard');
+        const idBand = document.getElementById('idBand');
+        const idUniName = document.getElementById('idUniName');
+        const idUniDept = document.getElementById('idUniDept');
+        const idStudentName = document.getElementById('idStudentName');
+        const idSchoolDept = document.getElementById('idSchoolDept');
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // 이름 가운데를 O로 마스킹 (개인정보 보호용)
+        function maskName(name) {
+            if (!name) return '';
+            const chars = Array.from(String(name).trim());
+            if (chars.length <= 1) return chars.join('');
+            if (chars.length === 2) return chars[0] + 'O';
+            return chars[0] + 'O'.repeat(chars.length - 2) + chars[chars.length - 1];
+        }
+
+        // 대학명마다 일정한 포인트 컬러를 배정 (학생증 상단 띠, 카드 상단 줄 등에 사용)
+        function colorFor(text, palette) {
+            if (!text) return palette[0];
+            let hash = 0;
+            for (const ch of String(text)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+            return palette[hash % palette.length];
+        }
+
+        // ====================================================================
+        // 배경 반짝임(별가루)
+        // ====================================================================
+        function buildTwinkles(count) {
+            twinkleLayer.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const t = document.createElement('div');
+                t.className = 'twinkle';
+                t.style.left = (Math.random() * 100) + '%';
+                t.style.top = (Math.random() * 100) + '%';
+                t.style.color = TWINKLE_PALETTE[Math.floor(Math.random() * TWINKLE_PALETTE.length)];
+                t.style.background = 'currentColor';
+                t.style.animationDelay = (Math.random() * 3.4) + 's';
+                t.style.animationDuration = (2.6 + Math.random() * 2.4) + 's';
+                twinkleLayer.appendChild(t);
+            }
+        }
+        // 저사양 PC에서 다른 패널들과 함께 띄웠을 때 끊김이 덜하도록 입자 수를
+        // 줄임 (이 반짝임은 항상 켜져 있는 애니메이션이라 개수가 곧 지속적인 부담임)
+        buildTwinkles(6);
+
+        // ====================================================================
+        // 축하 꽃가루/별가루 폭죽 — 새 합격생이 추가됐을 때만 터뜨림
+        // ====================================================================
+        const confettiCanvas = document.getElementById('confettiCanvas');
+        const confettiCtx = confettiCanvas.getContext('2d');
+        let confettiParticles = [];
+        let confettiSpawning = false;
+        let confettiLoopRunning = false;
+        let confettiBurstTimer = null;
+
+        function resizeConfettiCanvas() {
+            confettiCanvas.width = confettiCanvas.clientWidth;
+            confettiCanvas.height = confettiCanvas.clientHeight;
+        }
+        window.addEventListener('resize', resizeConfettiCanvas);
+        resizeConfettiCanvas();
+
+        function spawnConfetti(count) {
+            const w = confettiCanvas.width;
+            for (let i = 0; i < count; i++) {
+                const isStar = Math.random() < 0.35;
+                confettiParticles.push({
+                    x: Math.random() * w,
+                    y: -20 - Math.random() * 160,
+                    size: isStar ? (6 + Math.random() * 6) : (4 + Math.random() * 6),
+                    speedY: 1.2 + Math.random() * 2,
+                    speedX: (Math.random() - 0.5) * 1.6,
+                    rotation: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 7,
+                    color: CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)],
+                    shape: isStar ? 'star' : (Math.random() < 0.5 ? 'rect' : 'circle'),
+                });
+            }
+        }
+
+        function drawStar(ctx, r) {
+            ctx.beginPath();
+            for (let i = 0; i < 5; i++) {
+                const outerAngle = (Math.PI * 2 * i) / 5 - Math.PI / 2;
+                const innerAngle = outerAngle + Math.PI / 5;
+                const ox = Math.cos(outerAngle) * r, oy = Math.sin(outerAngle) * r;
+                const ix = Math.cos(innerAngle) * (r * 0.42), iy = Math.sin(innerAngle) * (r * 0.42);
+                if (i === 0) ctx.moveTo(ox, oy); else ctx.lineTo(ox, oy);
+                ctx.lineTo(ix, iy);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function confettiLoop() {
+            const w = confettiCanvas.width, h = confettiCanvas.height;
+            confettiCtx.clearRect(0, 0, w, h);
+            confettiParticles.forEach(p => {
+                p.x += p.speedX; p.y += p.speedY; p.rotation += p.rotSpeed;
+                confettiCtx.save();
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate(p.rotation * Math.PI / 180);
+                confettiCtx.fillStyle = p.color;
+                if (p.shape === 'rect') confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.6);
+                else if (p.shape === 'star') drawStar(confettiCtx, p.size / 2);
+                else { confettiCtx.beginPath(); confettiCtx.arc(0, 0, p.size / 2, 0, Math.PI * 2); confettiCtx.fill(); }
+                confettiCtx.restore();
+            });
+            confettiParticles = confettiParticles.filter(p => p.y < h + 30);
+            if (confettiSpawning || confettiParticles.length > 0) requestAnimationFrame(confettiLoop);
+            else confettiLoopRunning = false;
+        }
+
+        function burstConfetti(durationMs) {
+            confettiSpawning = true;
+            spawnConfetti(90);
+            confettiBurstTimer = setInterval(() => spawnConfetti(24), 450);
+            setTimeout(() => { clearInterval(confettiBurstTimer); confettiSpawning = false; }, Math.max(durationMs - 600, 400));
+            if (!confettiLoopRunning) { confettiLoopRunning = true; requestAnimationFrame(confettiLoop); }
+        }
+
+        // ====================================================================
+        // 뒤쪽: 전체 명단 그리드 — 페이지를 넘기지 않고 데이터 개수에 맞춰
+        // 칸 수와 카드 크기(글씨 포함)를 자동으로 조절해서, 항상 한 화면 안에
+        // 전부 다 보이게 함. 데이터가 적으면 카드가 크게, 많아지면 작게.
+        // ====================================================================
+        function keyFor(item) {
+            return String(item.no != null && item.no !== '' ? item.no : (item.university + '_' + item.studentName));
+        }
+
+        // 행이 추가/삭제됐는지뿐 아니라, 기존 행의 내용(대학명/학과/학생명 등
+        // 텍스트)이 수정됐는지까지 감지하기 위한 "내용 전체" 서명.
+        // keyFor()는 연번(no)만 보기 때문에, 학생 수는 그대로인 채 기존 행의
+        // 텍스트만 고쳤을 때는 감지하지 못해 화면이 갱신되지 않는 문제가 있었음.
+        function contentKeyFor(item) {
+            return [item.no, item.university, item.universityDept, item.admissionType, item.studentName, item.schoolDept]
+                .map(v => String(v == null ? '' : v))
+                .join('\u0001');
+        }
+
+        function buildMiniCard(item) {
+            const el = document.createElement('div');
+            el.className = 'mini-card';
+            el.style.setProperty('--uni-color', colorFor(item.university, UNI_PALETTE));
+            el.innerHTML = `
+                <div class="uni">${item.university}</div>
+                <div class="dept">${item.universityDept}</div>
+                <div class="divider"></div>
+                <div class="school-row">
+                    <span class="school-dept">${item.schoolDept}</span>
+                    <span class="student">${maskName(item.studentName)}</span>
+                </div>
+            `;
+            return el;
+        }
+
+        function renderCards(items) {
+            cardGrid.innerHTML = '';
+            if (!items || items.length === 0) {
+                cardGrid.innerHTML = '<div class="empty-msg">표시할 진학 정보가 없습니다.</div>';
+                return;
+            }
+            const frag = document.createDocumentFragment();
+            items.forEach(item => frag.appendChild(buildMiniCard(item)));
+            cardGrid.appendChild(frag);
+        }
+
+        // 카드 한 장의 "기준 크기"(글씨 배율 1일 때) — 가로는 예전에 쓰던 보기 좋은
+        // 최소폭(20vmin)을 기준으로 삼고, 세로는 실제로 한 장 그려서 측정함
+        const GRID_GAP_VMIN = 0.9;
+        const BASELINE_CARD_W_VMIN = 20;
+        const MIN_SCALE = 0.34;
+        const MAX_SCALE = 1.7;
+
+        function vminToPx() {
+            return Math.min(window.innerWidth, window.innerHeight) / 100;
+        }
+
+        function measureBaselineCardHeightPx(sampleItem) {
+            cardGrid.style.gridTemplateColumns = '1fr';
+            cardGrid.style.gridTemplateRows = 'min-content';
+            cardGrid.style.setProperty('--grid-scale', 1);
+            renderCards([sampleItem]);
+            const h = cardGrid.firstElementChild.getBoundingClientRect().height;
+            return h;
+        }
+
+        // 데이터 개수(N)와 화면 크기에 맞는 "열 수 / 행 수 / 글씨 배율"의 최적
+        // 조합을 찾음: 각 열 수 후보마다 칸 크기를 계산해서 기준 카드 크기와
+        // 비교한 배율을 구하고, 그 중 카드가 가장 커 보이는 조합을 선택함
+        function computeGridLayout(n, wrapW, wrapH, baselineWpx, baselineHpx) {
+            const gapPx = GRID_GAP_VMIN * vminToPx();
+            let best = null;
+            for (let columns = 1; columns <= n; columns++) {
+                const rows = Math.ceil(n / columns);
+                const cellW = (wrapW - gapPx * (columns - 1)) / columns;
+                const cellH = (wrapH - gapPx * (rows - 1)) / rows;
+                if (cellW <= 0 || cellH <= 0) continue;
+                const scale = Math.min(cellW / baselineWpx, cellH / baselineHpx, MAX_SCALE);
+                if (!best || scale > best.scale) best = { columns, rows, scale };
+            }
+            if (!best) best = { columns: 1, rows: n, scale: MIN_SCALE };
+            best.scale = Math.max(best.scale, MIN_SCALE);
+            return best;
+        }
+
+        function layoutBackGrid(data) {
+            if (!data || data.length === 0) {
+                cardGrid.style.gridTemplateColumns = '1fr';
+                cardGrid.style.gridTemplateRows = '1fr';
+                renderCards([]);
+                cardGrid.classList.add('show');
+                return;
+            }
+
+            const wrapRect = gridWrap.getBoundingClientRect();
+            const baselineHpx = measureBaselineCardHeightPx(data[0]);
+            const baselineWpx = BASELINE_CARD_W_VMIN * vminToPx();
+
+            const { columns, rows, scale } = computeGridLayout(
+                data.length, wrapRect.width, wrapRect.height, baselineWpx, baselineHpx
+            );
+
+            cardGrid.classList.remove('show');
+            cardGrid.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
+            cardGrid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+            cardGrid.style.setProperty('--grid-scale', scale);
+            renderCards(data);
+
+            requestAnimationFrame(() => cardGrid.classList.add('show'));
+        }
+
+        // 패널 크기가 바뀌면 다시 계산해서 다시 배치
+        let resizeTimer = null;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                layoutBackGrid(currentData);
+            }, RESIZE_DEBOUNCE_MS);
+        });
+
+        // ====================================================================
+        // 앞쪽: 학생증 스타일로 한 명씩 보여주는 슬라이드쇼
+        // ====================================================================
+        let frontGeneration = 0;
+
+        async function startFrontCycle(data) {
+            const myGeneration = ++frontGeneration;
+
+            if (!data || data.length === 0) return;
+
+            let idx = 0;
+            while (frontGeneration === myGeneration) {
+                const item = data[idx];
+
+                // idCard 전체에 걸어둬야 id-band/학과명 글씨/하단 띠까지 전부
+                // 같은 포인트 컬러로 맞춰짐 (idBand에만 걸면 다른 부분엔 안 먹음)
+                idCard.style.setProperty('--uni-color', colorFor(item.university, UNI_PALETTE));
+                idUniName.textContent = item.university;
+                idUniDept.textContent = item.universityDept;
+                idStudentName.textContent = maskName(item.studentName);
+                idSchoolDept.textContent = item.schoolDept;
+
+                // 취업 패널의 스포트라이트 카드는 "양쪽 면이 항상 그려져 있는 채로
+                // transform만 뒤집는" 방식이라 브라우저가 중간 상태를 놓치기 어려운
+                // 반면, 이 학생증은 매번 opacity/transform을 "숨김→보임"으로 새로
+                // 전환시켜야 함. 그 직전에 setTimeout(30ms) 하나만 믿고 있으면,
+                // 브라우저가 바빠서 그 사이에 실제로 한 프레임도 못 그리고 바로 다음
+                // 할 일로 넘어가 버리는 경우 전환(페이드인) 자체가 통째로 생략되고
+                // "툭" 나타나 버릴 수 있음(취업 패널에서 플립보드가 숨겨져 있다가
+                // 처음 나타날 때 겪었던 것과 같은 종류의 문제). 그래서 실제로 최소
+                // 두 프레임이 그려진 뒤에 'show'를 붙이도록 보장해서, 노트북이 바쁠
+                // 때도 전환이 통째로 생략되지 않게 함
+                await new Promise(requestAnimationFrame);
+                await new Promise(requestAnimationFrame);
+                if (frontGeneration !== myGeneration) return;
+                idCard.classList.add('show');
+
+                await sleep(FRONT_HOLD_MS);
+                if (frontGeneration !== myGeneration) return;
+
+                // 카드가 중력 받듯 아래로 떨어지며 사라짐
+                idCard.classList.remove('show');
+                idCard.classList.add('drop');
+                await sleep(CARD_DROP_WAIT_MS);
+                if (frontGeneration !== myGeneration) return;
+
+                // 다음 학생 카드가 다시 솟아오를 수 있도록, 전환 애니메이션 없이
+                //    순간적으로 기본(숨김) 상태로 되돌림
+                idCard.classList.add('no-anim');
+                idCard.classList.remove('drop');
+                void idCard.offsetWidth; // 강제 리플로우로 전환 없이 즉시 적용되게 함
+                idCard.classList.remove('no-anim');
+
+                idx = (idx + 1) % data.length;
+            }
+        }
+
+        // ====================================================================
+        // 데이터 폴링 — 구글 스프레드시트에 새 합격생이 추가되면 자동 반영.
+        // google.script.run은 Apps Script 웹 앱으로 배포됐을 때만 동작하므로,
+        // 로컬에서 index.html을 그냥 열어볼 때는 더미 데이터로 대체함.
+        // ====================================================================
+        let currentData = [];
+        let knownKeys = new Set();
+        let lastKeySignature = null;
+        let firstLoad = true;
+
+        function applyData(data) {
+            data = data || [];
+
+            // 안전장치: 이미 데이터가 있던 상태에서 갑자기 0건으로 돌아오면,
+            // 실제로 학생이 전부 삭제된 것이라기보다 구글 시트를 읽는 순간의
+            // 일시적인 오류/지연일 가능성이 훨씬 높음. 이런 "일시적으로 비어
+            // 보이는" 응답을 그대로 반영해서 화면을 비웠다가 다음 폴링에서 다시
+            // 꽉 채우면, 몇 명 보여주다가 느닷없이 1번으로 초기화되는 것처럼
+            // 보이는 증상이 반복될 수 있음. 그래서 "있다가 갑자기 전부 사라짐"
+            // 상태는 무시하고 마지막으로 정상적으로 받았던 데이터를 계속 보여줌.
+            if (data.length === 0 && !firstLoad && currentData.length > 0) {
+                console.warn('getAdmissionData가 갑자기 0건을 반환해서 무시하고 이전 데이터를 유지함');
+                return;
+            }
+
+            const incomingKeys = data.map(keyFor);
+
+            if (!firstLoad) {
+                const added = incomingKeys.filter(k => !knownKeys.has(k));
+                if (added.length > 0) burstConfetti(3000);
+            }
+            knownKeys = new Set(incomingKeys);
+
+            // 폴링할 때마다 매번 처음부터 다시 돌리면 슬라이드쇼가
+            // 몇 명 보여주다가 계속 1번으로 끊겨 보이는 문제가 생김.
+            // 그래서 "내용이 실제로 달라졌는가"만 가지고 비교해서, 구글 시트 값이
+            // 문자/숫자 타입으로 미세하게 다르게 읽혀도 내용이 같으면 지금 진행
+            // 중인 뒤쪽 명단/앞쪽 학생증 순환을 건드리지 않음.
+            // (연번만 비교하면 학생 수는 그대로인 채 대학/학과 텍스트만 수정한
+            // 경우를 놓치므로, 행 전체 내용을 서명에 포함시킴)
+            const keySignature = data.map(contentKeyFor).sort().join('\u0002');
+            const changed = firstLoad || keySignature !== lastKeySignature;
+            lastKeySignature = keySignature;
+            currentData = data;
+            firstLoad = false;
+
+            if (changed) {
+                layoutBackGrid(currentData);
+                startFrontCycle(currentData);
+            }
+        }
+
+        function pollData() {
+            if (window.google && google.script && google.script.run) {
+                google.script.run
+                    .withSuccessHandler(applyData)
+                    .withFailureHandler(err => console.error('getAdmissionData 실패:', err))
+                    .getAdmissionData();
+            } else {
+                applyData(DUMMY_DATA);
+            }
+        }
+
+        pollData();
+        setInterval(pollData, POLL_INTERVAL_MS);
+    </script>
+</body>
+</html>
