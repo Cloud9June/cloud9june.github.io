@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>회원가입 | 졸업생 취업 허브</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* ===== 디자인 토큰 (허브 목업과 같은 색) ===== */
+:root{
+  --top:#1B2430; --top-2:#243142;
+  --accent:#1F5F55; --accent-hover:#174A42; --accent-soft:#E3EEEA;
+  --ink:#1B1F24; --ink-2:#3F454C; --muted:#5B6168;
+  --line:#E2DFD6; --line-2:#CFCBC0;
+  --surface:#FFFFFF; --surface-2:#F6F5F1;
+  --warm:#F2E3CF; --warm-ink:#5E3509;
+  --danger:#B3261E; --danger-soft:#FBEAE8;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; color:var(--ink); background:var(--surface-2);
+  font-family:'IBM Plex Sans KR',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent)}
+
+/* ===== 상단 ===== */
+.top{
+  background:
+    linear-gradient(115deg, transparent 0 55%, rgba(255,255,255,.035) 55% 70%, transparent 70%),
+    linear-gradient(160deg, var(--top-2), var(--top));
+  color:#fff; text-align:center; padding:44px 16px 120px;
+}
+.top .brand{font-size:14px; color:#B9C4CF; letter-spacing:.02em}
+.top h1{margin:6px 0 0; font-size:36px; font-weight:700; letter-spacing:-.01em}
+
+/* ===== 카드 ===== */
+.card{
+  max-width:940px; margin:-88px auto 64px; background:var(--surface);
+  border-radius:36px; padding:40px 40px 48px;
+  box-shadow:0 16px 48px rgba(27,36,48,.14);
+}
+
+/* ===== 단계 표시 ===== */
+.steps{
+  list-style:none; margin:0 0 36px; padding:28px 16px;
+  display:flex; justify-content:space-between; align-items:flex-start;
+  background:var(--surface-2); border:1px solid var(--line);
+}
+.steps li{flex:1; display:flex; flex-direction:column; align-items:center; gap:10px; position:relative; text-align:center}
+.steps li + li::before{
+  content:""; position:absolute; left:-10px; top:40px; width:14px; height:14px;
+  border-right:3px solid #8A96A3; border-top:3px solid #8A96A3; transform:translateX(-50%) rotate(45deg);
+}
+.steps .circle{
+  width:92px; height:92px; border-radius:50%; background:#fff; border:1px solid var(--line-2);
+  display:flex; align-items:center; justify-content:center; color:#5B6B7B; transition:.2s;
+}
+.steps svg{width:40px; height:40px}
+.steps .no{font-size:13px; font-weight:700; color:var(--muted); letter-spacing:.04em}
+.steps .label{font-size:16px; font-weight:600; color:var(--ink-2); margin-top:-6px}
+.steps li.current .circle{border:2px solid var(--accent); color:var(--accent); box-shadow:0 0 0 6px var(--accent-soft)}
+.steps li.current .label{color:var(--accent); font-weight:700}
+.steps li.done .circle{background:var(--accent); border-color:var(--accent); color:#fff}
+
+/* ===== 공통 패널 ===== */
+.panel{display:none}
+.panel.active{display:block; animation:fade .25s ease}
+@keyframes fade{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
+.panel-head{border-top:3px solid var(--top); padding-top:24px; margin-bottom:20px}
+.panel-head h2{margin:0 0 8px; font-size:24px}
+/* 단계 이동 시 제목으로 옮기는 포커스는 화면 낭독기용 — 테두리는 표시하지 않음 */
+.panel-head h2:focus, .done-box h2:focus{outline:none}
+.panel-head p{margin:0; color:var(--ink-2); font-size:15px}
+.req{color:var(--danger); font-weight:600; font-size:.85em}
+.opt{color:var(--muted); font-weight:500; font-size:.85em}
+
+/* ===== 1단계: 약관 ===== */
+.all-agree{
+  display:flex; align-items:center; gap:12px; padding:16px 20px; margin:0 0 24px;
+  border:2px solid var(--accent); border-radius:var(--radius); background:var(--accent-soft);
+  font-weight:700; font-size:17px; cursor:pointer;
+}
+.term{margin-bottom:28px}
+.term h3{margin:0 0 10px; font-size:19px}
+.term-wrap{border:1px solid var(--line-2); background:var(--surface-2); padding:14px}
+.term-box{
+  height:240px; overflow-y:auto; background:#fff; border:1px solid var(--line);
+  padding:18px 22px; font-size:14px; line-height:1.75; color:var(--ink-2);
+}
+.term-box:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.term-box h4{margin:0 0 10px; font-size:15px; color:var(--ink)}
+.term-box h5{margin:16px 0 4px; font-size:14px; color:var(--ink)}
+.term-box p{margin:0 0 4px}
+.term-box ol, .term-box ul{margin:2px 0 6px; padding-left:20px}
+.term-box .note{color:var(--muted)}
+.check{display:flex; align-items:center; gap:8px; margin-top:12px; font-size:15px; cursor:pointer; color:var(--ink-2)}
+input[type=checkbox]{width:20px; height:20px; accent-color:var(--accent); flex-shrink:0; margin:0}
+
+/* ===== 2단계: 회원유형 ===== */
+.types{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px}
+.type-card{
+  position:relative; display:flex; flex-direction:column; gap:14px; padding:28px;
+  border:2px solid var(--line); border-radius:20px; cursor:pointer; transition:.15s; background:#fff;
+}
+.type-card:hover{border-color:var(--line-2)}
+.type-card input{position:absolute; opacity:0; pointer-events:none}
+.type-card:has(input:checked){border-color:var(--accent); background:var(--accent-soft)}
+.type-card:has(input:focus-visible){outline:3px solid var(--accent); outline-offset:3px}
+.type-card .icon{width:56px; height:56px; border-radius:16px; background:var(--surface-2); display:flex; align-items:center; justify-content:center; color:var(--accent)}
+.type-card:has(input:checked) .icon{background:var(--accent); color:#fff}
+.type-card .t{font-size:21px; font-weight:700}
+.type-card .d{color:var(--ink-2); font-size:15px; margin-top:-8px}
+.type-card ul{margin:0; padding-left:18px; font-size:15px; color:var(--ink-2)}
+.type-card .need{font-size:13px; color:var(--warm-ink); background:var(--warm); border-radius:8px; padding:6px 10px; align-self:flex-start}
+.type-card .radio-mark{position:absolute; right:22px; top:22px; width:24px; height:24px; border-radius:50%; border:2px solid var(--line-2); background:#fff}
+.type-card:has(input:checked) .radio-mark{border:7px solid var(--accent)}
+
+/* ===== 폼 공통 ===== */
+.section{border:1px solid var(--line); border-radius:var(--radius); padding:24px; margin-bottom:20px}
+.section > h3{margin:0 0 18px; font-size:18px; display:flex; align-items:center; gap:8px}
+.section > h3 .n{width:26px; height:26px; border-radius:8px; background:var(--accent); color:#fff; font-size:14px; display:inline-flex; align-items:center; justify-content:center}
+.grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 20px}
+.full{grid-column:1 / -1}
+fieldset.ym{margin:0; padding:0; border:0; min-width:0}
+fieldset.ym .row{flex-wrap:nowrap}
+.field label.lbl{display:block; font-weight:600; font-size:15px; margin-bottom:6px}
+.input, select.input{
+  width:100%; height:50px; padding:0 14px; border:1px solid var(--line-2); border-radius:10px; background:#fff;
+  transition:border-color .15s, box-shadow .15s;
+}
+.input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+.input[readonly]{background:var(--surface-2); color:var(--ink-2)}
+.input[aria-invalid=true]{border-color:var(--danger); box-shadow:0 0 0 3px var(--danger-soft)}
+.hint{font-size:13px; color:var(--muted); margin-top:6px}
+.err{font-size:13px; color:var(--danger); margin-top:6px; min-height:0}
+.err:empty{display:none}
+.row{display:flex; gap:10px}
+.row .input{flex:1}
+.btn{
+  height:50px; padding:0 22px; border-radius:10px; border:1px solid transparent; cursor:pointer;
+  font-weight:600; font-size:16px; white-space:nowrap; transition:.15s;
+}
+.btn-primary{background:var(--accent); color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-primary:disabled{background:#9DB4AF; cursor:not-allowed}
+.btn-line{background:#fff; border-color:var(--line-2); color:var(--ink)}
+.btn-line:hover{border-color:var(--ink-2)}
+.btn-dark{background:var(--top); color:#fff}
+.btn-dark:hover{background:#000}
+.btn:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+
+/* ===== 3단계: 인증 ===== */
+.verify{max-width:560px}
+.timer{font-variant-numeric:tabular-nums; color:var(--danger); font-weight:600; align-self:center; min-width:52px; text-align:right}
+.demo{
+  display:none; margin-top:14px; padding:12px 16px; border-radius:10px; background:var(--warm); color:var(--warm-ink); font-size:14px;
+}
+.demo.show{display:block}
+.demo b{font-size:18px; letter-spacing:.12em}
+.ok{display:none; align-items:center; gap:8px; margin-top:14px; padding:12px 16px; border-radius:10px; background:var(--accent-soft); color:var(--accent); font-weight:600}
+.ok.show{display:flex}
+.why{margin-top:24px; padding:18px 20px; background:var(--surface-2); border-radius:var(--radius); font-size:14px; color:var(--ink-2)}
+.why b{color:var(--ink)}
+.why ul{margin:6px 0 0; padding-left:18px}
+
+/* ===== 자격증 선택 ===== */
+.combo{position:relative}
+.combo-list{
+  position:absolute; z-index:20; left:0; right:0; top:54px; max-height:280px; overflow-y:auto;
+  background:#fff; border:1px solid var(--line-2); border-radius:10px; box-shadow:0 12px 28px rgba(0,0,0,.12);
+  margin:0; padding:6px; list-style:none; display:none;
+}
+.combo-list.open{display:block}
+.combo-list li{padding:10px 12px; border-radius:8px; cursor:pointer; display:flex; justify-content:space-between; gap:12px}
+.combo-list li[aria-selected=true], .combo-list li:hover{background:var(--accent-soft)}
+.combo-list .cat{font-size:12px; color:var(--muted); white-space:nowrap}
+.combo-list .custom{color:var(--accent); font-weight:600}
+.combo-list .empty{color:var(--muted); cursor:default}
+.combo-list .empty:hover{background:none}
+mark{background:none; color:var(--accent); font-weight:700}
+.quick{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center}
+.quick span{font-size:13px; color:var(--muted); margin-right:2px}
+.pill{
+  height:36px; padding:0 14px; border-radius:999px; border:1px solid var(--line-2); background:#fff; cursor:pointer; font-size:14px;
+}
+.pill:hover{border-color:var(--accent); color:var(--accent)}
+.pill[aria-pressed=true]{background:var(--accent); border-color:var(--accent); color:#fff}
+.chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+.chip{
+  display:inline-flex; align-items:center; gap:6px; height:36px; padding:0 8px 0 14px; border-radius:999px;
+  background:var(--accent-soft); color:var(--accent); font-size:14px; font-weight:600;
+}
+.chip.custom{background:var(--warm); color:var(--warm-ink)}
+.chip small{font-weight:500; opacity:.8}
+.chip button{width:26px; height:26px; border:0; border-radius:50%; background:transparent; cursor:pointer; color:inherit; display:flex; align-items:center; justify-content:center}
+.chip button:hover{background:rgba(0,0,0,.08)}
+.count{font-size:13px; color:var(--muted); margin-left:auto}
+.cert-picker{position:relative; margin-top:14px; padding:24px 18px 16px; border:2px dashed var(--line-2); border-radius:var(--radius)}
+.picker-tag{position:absolute; top:-12px; left:14px; padding:0 8px; background:#fff; font-size:13px; font-weight:700; color:var(--accent)}
+.cert-picker .row{flex-wrap:wrap}
+.picker-guide{display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:12px; font-size:13px; color:var(--muted)}
+.picker-guide b{color:var(--ink-2); margin-right:4px}
+.picker-note{margin:6px 0 0; font-size:12px; color:var(--muted)}
+.browser{margin-top:14px; display:grid; grid-template-columns:180px 1fr; height:260px; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+.browser[hidden]{display:none}
+.cats{padding:6px; background:var(--surface-2); border-right:1px solid var(--line); overflow-y:auto}
+.cats button{display:flex; align-items:center; justify-content:space-between; gap:6px; width:100%; padding:9px 10px; border:0; border-radius:8px; background:transparent; text-align:left; font-size:14px; color:var(--ink-2); cursor:pointer}
+.cats button:hover{background:#fff}
+.cats button[aria-selected=true]{background:#fff; color:var(--accent); font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.cats .n{min-width:20px; height:20px; padding:0 6px; border-radius:999px; background:var(--accent); color:#fff; font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center}
+.cert-grid{padding:8px 12px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; align-content:start; overflow-y:auto}
+.cert-grid label{display:flex; align-items:center; gap:8px; padding:8px 6px; border-radius:6px; font-size:14px; cursor:pointer}
+.cert-grid label:hover{background:var(--surface-2)}
+.picked{margin-top:14px; padding:14px 16px; border-radius:var(--radius); background:var(--surface-2)}
+.picked-head{display:flex; align-items:center; font-size:14px; font-weight:600}
+.picked .chips{margin-top:10px}
+.chips .none{font-size:14px; color:var(--muted)}
+
+/* ===== 파일 첨부 ===== */
+.files{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px}
+.drop{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center;
+  min-height:150px; padding:18px; border:2px dashed var(--line-2); border-radius:var(--radius); background:var(--surface-2);
+  cursor:pointer; transition:.15s; color:var(--ink-2); font-size:14px;
+}
+.drop:hover, .drop.over{border-color:var(--accent); background:var(--accent-soft)}
+.drop:focus-within{outline:3px solid var(--accent); outline-offset:2px}
+.drop input{position:absolute; width:1px; height:1px; opacity:0}
+.drop .big{font-size:16px; font-weight:600; color:var(--ink)}
+.drop svg{color:var(--accent)}
+.file-ok{
+  display:none; align-items:center; gap:12px; min-height:150px; padding:18px; border:1px solid var(--accent);
+  border-radius:var(--radius); background:var(--accent-soft);
+}
+.file-ok.show{display:flex}
+.file-ok .meta{flex:1; min-width:0}
+.file-ok .name{font-weight:600; word-break:break-all}
+.file-ok .size{font-size:13px; color:var(--muted)}
+.file-box.has .drop{display:none}
+
+/* ===== 하단 버튼 ===== */
+.actions{display:flex; justify-content:center; gap:12px; margin-top:32px; padding-top:28px; border-top:1px solid var(--line)}
+.actions .btn{min-width:160px; height:56px; font-size:17px}
+.form-error{display:none; margin-top:16px; padding:12px 16px; border-radius:10px; background:var(--danger-soft); color:var(--danger); font-weight:600; text-align:center}
+.form-error.show{display:block}
+
+/* ===== 5단계: 완료 ===== */
+.done-box{text-align:center; padding:24px 0 8px}
+.done-icon{width:96px; height:96px; margin:0 auto 18px; border-radius:50%; background:var(--accent); color:#fff; display:flex; align-items:center; justify-content:center}
+.done-box h2{margin:0 0 10px; font-size:28px}
+.done-box p{margin:0; color:var(--ink-2)}
+.summary{margin:28px auto 0; max-width:620px; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; text-align:left}
+.summary dl{margin:0; display:grid; grid-template-columns:150px 1fr}
+.summary dt, .summary dd{margin:0; padding:12px 18px; border-bottom:1px solid var(--line); font-size:15px}
+.summary dt{background:var(--surface-2); color:var(--muted); font-weight:600}
+.summary dl > :nth-last-child(-n+2){border-bottom:0}
+.flow{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:24px; font-size:14px}
+.flow span{padding:8px 14px; border-radius:999px; background:var(--surface-2); color:var(--ink-2)}
+.flow span.now{background:var(--warm); color:var(--warm-ink); font-weight:700}
+details.test{margin:28px auto 0; max-width:620px; text-align:left; font-size:13px}
+details.test summary{cursor:pointer; color:var(--muted)}
+details.test pre{background:var(--top); color:#D5DEE7; padding:16px; border-radius:10px; overflow:auto; max-height:320px}
+
+/* ===== 반응형 ===== */
+@media (max-width:760px){
+  .top{padding:28px 16px 96px}
+  .top h1{font-size:28px}
+  .card{margin:-72px 12px 40px; padding:24px 16px 32px; border-radius:24px}
+  .steps{padding:16px 4px; margin-bottom:24px}
+  .steps .circle{width:48px; height:48px}
+  .steps svg{width:24px; height:24px}
+  .steps .no{font-size:10px}
+  .steps .label{font-size:12px; margin-top:-8px; word-break:keep-all}
+  .steps li + li::before{display:none}
+  .types, .grid, .files{grid-template-columns:1fr}
+  .browser{grid-template-columns:1fr; height:auto}
+  .cats{display:flex; gap:4px; overflow-x:auto; border-right:0; border-bottom:1px solid var(--line)}
+  .cats button{width:auto; white-space:nowrap}
+  .cert-grid{grid-template-columns:1fr; max-height:240px}
+  .section{padding:18px 16px}
+  .row{flex-wrap:wrap}
+  .row .btn{flex:1}
+  .actions .btn{min-width:0; flex:1}
+  .summary dl{grid-template-columns:110px 1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">성남 특성화고 졸업생 취업 허브</div>
+  <h1>회원가입</h1>
+</header>
+
+<main class="card">
+
+  <!-- 단계 표시 -->
+  <ol class="steps" aria-label="가입 단계">
+    <li data-step="1">
+      <span class="circle"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="22" height="16" rx="1.5"/><path d="M3 27h34l-2 4H5z"/><path d="M10 12h9M10 16h9M10 20h5"/><path d="M22 13l2 2 4-4"/><path d="M22 19l2 2 4-4"/></svg></span>
+      <span class="no">STEP 01</span><span class="label">이용약관 동의</span>
+    </li>
+    <li data-step="2">
+      <span class="circle"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="13" r="5"/><path d="M5 31c0-5 4-9 9-9s9 4 9 9"/><rect x="24" y="16" width="12" height="15" rx="1.5"/><path d="M27 21h6M27 25h6"/></svg></span>
+      <span class="no">STEP 02</span><span class="label">회원유형 선택</span>
+    </li>
+    <li data-step="3">
+      <span class="circle"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="30" height="20" rx="2"/><path d="M5 12l15 10 15-10"/><circle cx="31" cy="28" r="6"/><path d="M28.5 28l2 2 3.5-3.5"/></svg></span>
+      <span class="no">STEP 03</span><span class="label">사용자 인증</span>
+    </li>
+    <li data-step="4">
+      <span class="circle"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4h15l7 7v25H10z"/><path d="M25 4v7h7"/><path d="M15 18h12M15 23h12M15 28h7"/><path d="M27 35l7-7 2 2-7 7h-2z"/></svg></span>
+      <span class="no">STEP 04</span><span class="label">회원정보 작성</span>
+    </li>
+    <li data-step="5">
+      <span class="circle"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="20" cy="20" r="14"/><path d="M13 20l5 5 9-10"/></svg></span>
+      <span class="no">STEP 05</span><span class="label">회원가입 완료</span>
+    </li>
+  </ol>
+
+  <!-- ================= STEP 1 : 이용약관 동의 ================= -->
+  <section class="panel" id="step1" aria-labelledby="h1">
+    <div class="panel-head">
+      <h2 id="h1" tabindex="-1">약관</h2>
+      <p>회원가입 시 개인정보 수집 및 이용에 대한 동의와 서비스이용약관에 동의하셔야 회원가입이 가능합니다.<br>
+      내용을 꼼꼼히 읽어보신 후 회원가입을 진행해 주시기 바랍니다.</p>
+    </div>
+
+    <label class="all-agree"><input type="checkbox" id="agreeAll"> 아래 약관에 모두 동의합니다</label>
+
+    <div class="term">
+      <h3>개인정보 수집 및 이용에 대한 동의 <span class="req">(필수)</span></h3>
+      <div class="term-wrap">
+        <div class="term-box" tabindex="0" aria-label="개인정보 수집 및 이용에 대한 동의 전문">
+          <h4>개인정보 수집 및 이용에 대한 동의</h4>
+
+          <h5>1. 개인정보의 수집 및 이용 목적</h5>
+          <p><span class="org"></span>(이하 ‘운영기관’)은 졸업생 취업 지원 서비스 제공 및 운영을 위하여 개인정보를 수집·이용합니다.
+          수집한 개인정보는 다음의 목적 이외의 용도로는 사용되지 않으며, 이용 목적이 변경되는 경우에는 별도의 동의를 받는 등 필요한 조치를 이행할 예정입니다.</p>
+          <ul>
+            <li>회원 관리 : 회원가입 시 본인 확인, 가입 승인(졸업 여부 및 사업자 확인), 로그인, 부정 이용 방지, 접속 로그 확인</li>
+            <li>취업 지원 : 인력풀 등록, 채용 공고 안내, 채용 제안 및 지원 처리, 운영기관의 취업 상담 및 알선</li>
+          </ul>
+
+          <h5>2. 개인정보 수집 항목</h5>
+          <p>취업 허브에서 수집하는 개인정보 항목은 다음과 같습니다. 선택정보를 입력하지 않은 경우에도 서비스 이용에는 제한이 없습니다.</p>
+          <ol>
+            <li>졸업생 회원<br>
+              [필수] 이메일(아이디), 비밀번호, 이름, 생년월일, 휴대전화번호, 졸업한 고등학교, 졸업 학과, 졸업 연월, 취업희망분야<br>
+              [선택] 보유 자격증, 이력서(PDF), 자기소개서(PDF)</li>
+            <li>기업 회원<br>
+              [필수] 이메일(아이디), 비밀번호, 회사명, 사업자등록번호, 대표자명, 개업일자, 담당자 이름, 담당자 연락처, 사업자등록증(PDF)<br>
+              [선택] 업종, 소재지</li>
+          </ol>
+          <p class="note">※ 서비스 이용 과정에서 방문 일시, IP 주소, 쿠키, 접속 기기 정보 등의 서비스 이용 기록이 자동으로 생성되어 수집될 수 있습니다.</p>
+          <p class="note">※ 주민등록번호, 신체 정보, 출신 지역, 혼인 여부, 재산, 가족 정보는 수집하지 않습니다.</p>
+
+          <h5>3. 개인정보의 보유 및 이용 기간</h5>
+          <p>회원정보 보유기간은 2년 또는 회원탈퇴 시까지이며, 회원가입일로부터 2년이 경과하거나 회원탈퇴 시 보유하고 있는 개인정보(첨부 파일 포함)를 지체 없이 파기합니다.
+          단, 보유기간 만료 전 개인정보 수집 및 이용 재동의 절차를 거쳐 보유 및 이용기간을 연장할 수 있으며, 연장된 보유기간은 연장일로부터 2년입니다.</p>
+
+          <h5>4. 동의 거부 권리 및 동의 거부 시 불이익에 관한 사항</h5>
+          <ol>
+            <li>필수항목 : 동의를 거부할 권리가 있으나 회원가입 시 필요한 항목으로, 동의 거부 시 회원가입이 제한됩니다.</li>
+            <li>선택항목 : 보다 원활한 취업 지원을 위하여 수집하는 정보로서, 동의하지 않아도 회원가입 및 서비스 제공에 제한을 두지 않습니다.</li>
+            <li>선택항목은 회원가입 후 회원정보 수정을 통하여 추가 입력할 수 있으며, 입력된 항목은 동의를 한 것으로 간주합니다.</li>
+          </ol>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" class="agree" id="agreePrivacy"> 해당 내용에 대해 숙지하였으며 동의합니다</label>
+    </div>
+
+    <div class="term">
+      <h3>서비스이용약관 <span class="req">(필수)</span></h3>
+      <div class="term-wrap">
+        <div class="term-box" tabindex="0" aria-label="서비스이용약관 전문">
+          <h4>이용약관 동의</h4>
+
+          <h5>제1장 총칙</h5>
+          <p><b>제1조(목적)</b> 이 약관은 <span class="org"></span>(이하 ‘운영기관’이라 한다)이 운영하는 졸업생 취업 허브(이하 ‘서비스’라 한다)의 이용 조건 및 운영 절차, 운영기관과 이용자 간의 권리와 의무, 책임사항과 기타 필요한 사항을 규정함을 목적으로 합니다.</p>
+          <p><b>제2조(약관의 효력 및 변경)</b></p>
+          <p>① 이 약관은 서비스 화면에 게시하거나 기타의 방법으로 이용자에게 공지함으로써 효력을 발생합니다.</p>
+          <p>② 합리적인 사유가 발생할 경우 관련 법령에 위배되지 않는 범위 안에서 변경할 수 있으며, 약관이 변경된 경우 지체 없이 이를 공지합니다.</p>
+          <p>③ 이용자는 변경된 약관에 동의하지 않을 경우 이용해지(탈퇴)를 요청할 수 있으며, 변경된 약관의 효력 발생일로부터 7일 이내에 거부 의사를 표시하지 않고 계속 사용할 경우 약관의 변경 사항에 동의한 것으로 간주합니다.</p>
+          <p><b>제3조(약관 외 준칙)</b> 이 약관에 명시되지 않은 사항은 개인정보 보호법, 정보통신망 이용촉진 및 정보보호 등에 관한 법률, 채용절차의 공정화에 관한 법률, 저작권법, 약관의 규제에 관한 법률 등 관련 법령의 규정에 의합니다.</p>
+          <p><b>제4조(용어의 정의)</b></p>
+          <ol>
+            <li>이용자 : 서비스에 접속하여 운영기관이 제공하는 서비스를 받는 회원 및 비회원</li>
+            <li>졸업생 회원 : 특성화고등학교를 졸업하고 취업을 희망하여 이 약관에 동의하고 가입 승인을 받은 자</li>
+            <li>기업 회원 : 채용을 희망하는 사업자로서 이 약관에 동의하고 가입 승인을 받은 자</li>
+            <li>아이디 : 회원 식별과 서비스 이용을 위하여 회원이 등록한 이메일 주소</li>
+            <li>인력풀 : 졸업생 회원이 공개를 선택한 취업 관련 정보의 모음</li>
+            <li>이용해지 : 회원이 서비스 이용 이후 그 이용계약을 종료시키는 의사표시(탈퇴)</li>
+          </ol>
+
+          <h5>제2장 서비스의 이용 및 제한</h5>
+          <p><b>제5조(이용계약의 성립)</b> 이용계약은 이용자가 약관 내용에 동의하고 가입신청 양식을 작성하여 신청한 후, 운영기관이 졸업 여부 또는 사업자 정보를 확인하여 승인함으로써 성립됩니다.</p>
+          <p><b>제6조(계약해지 및 이용제한)</b></p>
+          <p>① 회원은 ‘회원탈퇴’ 메뉴를 이용하여 언제든지 이용해지(탈퇴)할 수 있으며, 운영기관은 즉시 이용해지 처리를 합니다.</p>
+          <p>② 이용자가 다음 각 호에 해당하는 경우에는 사전통지 없이 이용계약을 해지하거나 서비스의 전부 또는 일부의 이용을 제한할 수 있습니다.</p>
+          <ol>
+            <li>다른 사람의 명의를 사용하여 가입한 경우</li>
+            <li>가입 신청서, 이력서, 채용 공고 등의 내용을 허위로 기재한 경우</li>
+            <li>서비스를 통해 알게 된 다른 회원의 정보를 채용 목적 외로 이용하거나 제3자에게 제공한 경우</li>
+            <li>다른 사람의 서비스 이용을 방해하거나 그 정보를 도용한 경우</li>
+            <li>기타 본 약관에 규정된 이용자의 의무를 이행하지 아니한 경우</li>
+          </ol>
+          <p><b>제7조(서비스 제공)</b></p>
+          <p>① 운영기관은 다음 서비스를 제공합니다. 1. 졸업생 인력풀 등록 및 열람 2. 채용 공고 등록 및 열람 3. 채용 제안 및 지원 4. 운영기관의 취업 상담 및 알선</p>
+          <p>② 서비스 이용 시간은 연중무휴 1일 24시간을 원칙으로 합니다. 다만, 시스템 점검 등 특별한 사유가 있는 경우에는 서비스가 일시 중지될 수 있습니다.</p>
+          <p><b>제8조(서비스 제공의 제한 및 중지)</b> 천재지변 등 불가항력, 서비스용 설비의 보수·공사 또는 장애, 서비스 이용의 폭주 등 부득이한 경우에는 서비스 제공을 중지하거나 제한할 수 있습니다.</p>
+
+          <h5>제3장 권리 및 의무</h5>
+          <p><b>제9조(운영기관의 의무)</b> 운영기관은 관련 법령과 이 약관을 준수하고, 이용자의 개인정보를 보호하기 위한 기술적·관리적 대책을 마련하며, 개인정보처리방침을 서비스 화면에 공시하고 준수합니다.</p>
+          <p><b>제10조(이용자의 의무)</b></p>
+          <p>① 회원은 가입 시 요구되는 정보를 사실대로 기입하여야 하며, 정보가 변경된 경우 회원정보를 갱신하여야 합니다.</p>
+          <p>② 기업 회원은 열람하거나 제공받은 졸업생 회원의 정보를 채용 목적으로만 이용하여야 하며, 채용 절차가 끝난 후에는 관련 법령에 따라 처리하여야 합니다.</p>
+          <p><b>제11조(아이디 및 비밀번호 관리)</b> 회원은 자신의 아이디와 비밀번호를 선량한 관리자의 주의로 관리하여야 하며, 타인에게 양도하거나 대여할 수 없습니다. 아이디가 부정하게 사용된 경우 즉시 운영기관에 알려야 합니다.</p>
+          <p><b>제12조(등록 정보 및 게시물)</b> 운영기관은 회원이 등록한 프로필, 첨부 파일, 채용 공고 등이 허위이거나 타인의 권리를 침해하는 경우, 개인정보·민감 자료가 포함된 경우, 기타 서비스 취지에 부합하지 않는 경우 사전통지 없이 삭제하거나 비공개 처리할 수 있습니다.</p>
+
+          <h5>제4장 기타</h5>
+          <p><b>제13조(면책조항)</b></p>
+          <p>① 운영기관은 천재지변 또는 이에 준하는 불가항력으로 인하여 서비스를 제공할 수 없는 경우 책임이 면제됩니다.</p>
+          <p>② 운영기관은 회원 간 채용 여부, 근로 조건 및 회원이 등록한 정보의 정확성에 대하여 보증하지 않습니다.</p>
+          <p><b>제14조(분쟁조정)</b> 서비스 이용과 관련하여 분쟁이 발생한 경우, 운영기관과 이용자는 분쟁을 원만하게 해결하기 위하여 필요한 모든 노력을 하여야 합니다.</p>
+          <p><b>부칙</b> 이 약관은 공시한 날부터 시행합니다.</p>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" class="agree" id="agreeTerms"> 해당 내용에 대해 숙지하였으며 동의합니다</label>
+    </div>
+
+    <div class="form-error" id="err1" role="alert"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-line" data-action="cancel">취소</button>
+      <button type="button" class="btn btn-primary" id="next1">다음</button>
+    </div>
+  </section>
+
+  <!-- ================= STEP 2 : 회원유형 선택 ================= -->
+  <section class="panel" id="step2" aria-labelledby="h2">
+    <div class="panel-head">
+      <h2 id="h2" tabindex="-1">회원유형 선택</h2>
+      <p>가입하실 회원 유형을 선택해 주세요. 유형에 따라 작성하는 정보가 달라집니다.</p>
+    </div>
+
+    <div class="types" role="radiogroup" aria-label="회원 유형">
+      <label class="type-card">
+        <input type="radio" name="memberType" value="graduate">
+        <span class="radio-mark" aria-hidden="true"></span>
+        <span class="icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/><path d="M22 9v6"/></svg></span>
+        <span class="t">졸업생 회원</span>
+        <span class="d">특성화고를 졸업했고 취업을 희망해요</span>
+        <ul>
+          <li>인력풀에 등록되어 기업의 채용 제안을 받아요</li>
+          <li>채용 공고를 보고 바로 지원할 수 있어요</li>
+          <li>학교를 통해 취업 상담·알선을 받을 수 있어요</li>
+        </ul>
+        <span class="need">준비물: 이력서·자기소개서 PDF (선택)</span>
+      </label>
+      <label class="type-card">
+        <input type="radio" name="memberType" value="company">
+        <span class="radio-mark" aria-hidden="true"></span>
+        <span class="icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4v18"/><path d="M19 21V11l-7-3"/><path d="M9 9v.01M9 13v.01M9 17v.01M15 13v.01M15 17v.01"/></svg></span>
+        <span class="t">기업 회원</span>
+        <span class="d">특성화고 졸업생을 채용하고 싶어요</span>
+        <ul>
+          <li>학과·자격증으로 졸업생 인력풀을 찾아볼 수 있어요</li>
+          <li>마음에 드는 졸업생에게 채용을 제안해요</li>
+          <li>채용 공고를 올리고 학교에 추천을 의뢰해요</li>
+        </ul>
+        <span class="need">준비물: 사업자등록증 PDF (필수)</span>
+      </label>
+    </div>
+
+    <div class="form-error" id="err2" role="alert"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-line" data-action="prev">이전</button>
+      <button type="button" class="btn btn-primary" id="next2">다음</button>
+    </div>
+  </section>
+
+  <!-- ================= STEP 3 : 사용자 인증 (이메일) ================= -->
+  <section class="panel" id="step3" aria-labelledby="h3">
+    <div class="panel-head">
+      <h2 id="h3" tabindex="-1">사용자 인증</h2>
+      <p>사용하실 이메일 주소로 인증번호를 보내 드립니다. 인증한 이메일은 <b>아이디</b>로 사용됩니다.</p>
+    </div>
+
+    <div class="verify">
+      <div class="field">
+        <label class="lbl" for="email">이메일 <span class="req">*</span></label>
+        <div class="row">
+          <input class="input" type="email" id="email" placeholder="example@email.com" autocomplete="email" inputmode="email">
+          <button type="button" class="btn btn-dark" id="sendCode">인증번호 받기</button>
+        </div>
+        <div class="err" id="email-err" aria-live="polite"></div>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label class="lbl" for="code">인증번호</label>
+        <div class="row">
+          <input class="input" type="text" id="code" placeholder="6자리 숫자" inputmode="numeric" maxlength="6" disabled autocomplete="one-time-code">
+          <span class="timer" id="timer" aria-live="off"></span>
+          <button type="button" class="btn btn-line" id="checkCode" disabled>확인</button>
+        </div>
+        <div class="err" id="code-err" aria-live="polite"></div>
+      </div>
+
+      <div class="demo" id="demo" role="status">
+        테스트 화면이라 실제 메일은 발송되지 않습니다. 인증번호: <b id="demoCode"></b>
+      </div>
+      <div class="ok" id="verified" role="status">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
+        이메일 인증이 완료되었습니다.
+      </div>
+    </div>
+
+    <div class="why">
+      <b>왜 이메일로 인증하나요?</b>
+      <ul>
+        <li>가입 승인 결과, 기업의 채용 제안, 비밀번호 찾기 안내가 이 이메일로 발송됩니다.</li>
+        <li>본인 확인은 가입 후 담당 선생님이 졸업증명서(또는 학교 명단)·사업자등록증으로 한 번 더 확인합니다.</li>
+      </ul>
+    </div>
+
+    <div class="form-error" id="err3" role="alert"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-line" data-action="prev">이전</button>
+      <button type="button" class="btn btn-primary" id="next3" disabled>다음</button>
+    </div>
+  </section>
+
+  <!-- ================= STEP 4 : 회원정보 작성 ================= -->
+  <section class="panel" id="step4" aria-labelledby="h4">
+    <div class="panel-head">
+      <h2 id="h4" tabindex="-1">회원정보 작성</h2>
+      <p><span class="req">*</span> 표시는 필수 입력 항목입니다.</p>
+    </div>
+
+    <!-- ----- 졸업생 ----- -->
+    <form id="formGraduate" novalidate hidden>
+      <div class="section">
+        <h3><span class="n">1</span>계정 정보</h3>
+        <div class="grid">
+          <div class="field full">
+            <label class="lbl" for="g-email">이메일(아이디)</label>
+            <input class="input acct-email" id="g-email" type="email" readonly>
+          </div>
+          <div class="field">
+            <label class="lbl" for="g-pw">비밀번호 <span class="req">*</span></label>
+            <input class="input" id="g-pw" type="password" autocomplete="new-password" data-rule="password">
+            <div class="hint">영문, 숫자, 특수문자를 포함해 8~20자</div>
+            <div class="err" id="g-pw-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="g-pw2">비밀번호 확인 <span class="req">*</span></label>
+            <input class="input" id="g-pw2" type="password" autocomplete="new-password" data-rule="password2" data-match="g-pw">
+            <div class="err" id="g-pw2-err"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3><span class="n">2</span>기본 정보</h3>
+        <div class="grid">
+          <div class="field">
+            <label class="lbl" for="g-name">이름 <span class="req">*</span></label>
+            <input class="input" id="g-name" type="text" autocomplete="name" data-rule="name" placeholder="홍길동">
+            <div class="err" id="g-name-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="g-birth">생년월일 <span class="req">*</span></label>
+            <input class="input" id="g-birth" type="date" data-rule="birth">
+            <div class="err" id="g-birth-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="g-phone">휴대전화번호 <span class="req">*</span></label>
+            <input class="input" id="g-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" data-rule="phone" data-format="phone">
+            <div class="err" id="g-phone-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="g-email2">이메일</label>
+            <input class="input acct-email" id="g-email2" type="email" readonly>
+            <div class="hint">인증한 이메일로 알림을 보내 드려요</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3><span class="n">3</span>학력</h3>
+        <div class="grid">
+          <div class="field full">
+            <label class="lbl" for="g-school">졸업한 고등학교 <span class="req">*</span></label>
+            <input class="input" id="g-school" type="text" list="schoolList" placeholder="예: 성일정보고등학교" data-rule="required" data-msg="졸업한 고등학교를 입력해 주세요.">
+            <datalist id="schoolList"></datalist>
+            <div class="err" id="g-school-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="g-major">졸업 학과 <span class="req">*</span></label>
+            <input class="input" id="g-major" type="text" placeholder="예: 소프트웨어개발과" data-rule="required" data-msg="졸업 학과를 입력해 주세요.">
+            <div class="err" id="g-major-err"></div>
+          </div>
+          <fieldset class="field ym">
+            <legend class="lbl">졸업 연월 <span class="req">*</span></legend>
+            <div class="row">
+              <select class="input" id="g-year" aria-label="졸업 연도" data-rule="required" data-msg="졸업 연도를 선택해 주세요."></select>
+              <select class="input" id="g-month" aria-label="졸업 월" data-rule="required" data-msg="졸업 월을 선택해 주세요."></select>
+            </div>
+            <div class="err" id="g-year-err"></div>
+            <div class="err" id="g-month-err"></div>
+          </fieldset>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3><span class="n">4</span>자격증 · 취업희망분야</h3>
+        <div class="field">
+          <div class="lbl">보유 자격증 <span class="opt">(선택)</span></div>
+
+          <!-- 선택 영역: 검색 / 목록 / 직접 입력 -->
+          <div class="cert-picker">
+            <span class="picker-tag">자격증 고르기</span>
+            <div class="row">
+              <div class="combo" style="flex:1; min-width:200px">
+                <input class="input" id="certInput" type="text" placeholder="자격증 이름 검색 또는 직접 입력"
+                  role="combobox" aria-expanded="false" aria-controls="certList" aria-autocomplete="list" autocomplete="off" aria-label="자격증 검색">
+                <ul class="combo-list" id="certList" role="listbox" aria-label="자격증 검색 결과"></ul>
+              </div>
+              <button type="button" class="btn btn-line" id="certAdd">+ 추가</button>
+              <button type="button" class="btn btn-dark" id="certBrowseBtn" aria-expanded="false" aria-controls="certBrowser">목록 보기</button>
+            </div>
+            <div class="picker-guide">
+              <span><b>검색</b> 이름 일부를 입력해 고르기</span>
+              <span><b>목록</b> 분야별로 체크하기</span>
+              <span><b>직접 입력</b> 목록에 없으면 입력 후 + 추가</span>
+            </div>
+            <p class="picker-note">※ 직접 입력할 때는 큐넷(국가자격), 민간자격정보서비스 등 발급기관 사이트에서 자격증의 정확한 명칭과 등급을 확인한 뒤 입력해 주세요.</p>
+            <div class="browser" id="certBrowser" hidden>
+              <div class="cats" id="certCats" role="tablist" aria-label="자격증 분야"></div>
+              <div class="cert-grid" id="certGrid" role="tabpanel"></div>
+            </div>
+          </div>
+
+          <!-- 선택 결과 -->
+          <div class="picked">
+            <div class="picked-head">선택한 자격증 <span class="count" id="certCount">0개</span></div>
+            <div class="chips" id="certChips" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:26px">
+          <div class="lbl" id="fieldLbl" style="display:flex">취업희망분야 <span class="req">&nbsp;*</span><span class="count" id="fieldCount">0 / 3</span></div>
+          <div class="quick" id="fieldPills" role="group" aria-labelledby="fieldLbl" style="margin-top:4px"></div>
+          <div class="err" id="g-fields-err"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3><span class="n">5</span>첨부 파일</h3>
+        <div class="files">
+          <div class="field file-box" data-key="resume">
+            <div class="lbl">이력서 <span class="opt">(선택, PDF)</span></div>
+            <label class="drop">
+              <input type="file" accept="application/pdf,.pdf">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+              <span class="big">이력서 PDF 선택</span>
+              <span>또는 여기로 끌어다 놓기 · 최대 10MB</span>
+            </label>
+            <div class="file-ok"></div>
+            <div class="err"></div>
+          </div>
+          <div class="field file-box" data-key="coverLetter">
+            <div class="lbl">자기소개서 <span class="opt">(선택, PDF)</span></div>
+            <label class="drop">
+              <input type="file" accept="application/pdf,.pdf">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+              <span class="big">자기소개서 PDF 선택</span>
+              <span>또는 여기로 끌어다 놓기 · 최대 10MB</span>
+            </label>
+            <div class="file-ok"></div>
+            <div class="err"></div>
+          </div>
+        </div>
+        <div class="hint" style="margin-top:12px">이력서·자기소개서는 가입 후 회원정보 수정에서도 올릴 수 있어요. 기업에는 채용 제안을 수락하거나 지원한 경우에만 공개됩니다.</div>
+      </div>
+    </form>
+
+    <!-- ----- 기업 ----- -->
+    <form id="formCompany" novalidate hidden>
+      <div class="section">
+        <h3><span class="n">1</span>계정 정보</h3>
+        <div class="grid">
+          <div class="field full">
+            <label class="lbl" for="c-email">이메일(아이디)</label>
+            <input class="input acct-email" id="c-email" type="email" readonly>
+          </div>
+          <div class="field">
+            <label class="lbl" for="c-pw">비밀번호 <span class="req">*</span></label>
+            <input class="input" id="c-pw" type="password" autocomplete="new-password" data-rule="password">
+            <div class="hint">영문, 숫자, 특수문자를 포함해 8~20자</div>
+            <div class="err" id="c-pw-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="c-pw2">비밀번호 확인 <span class="req">*</span></label>
+            <input class="input" id="c-pw2" type="password" autocomplete="new-password" data-rule="password2" data-match="c-pw">
+            <div class="err" id="c-pw2-err"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3><span class="n">2</span>사업자 정보</h3>
+        <div class="grid">
+          <div class="field">
+            <label class="lbl" for="c-name">회사명 <span class="req">*</span></label>
+            <input class="input" id="c-name" type="text" autocomplete="organization" data-rule="required" data-msg="회사명을 입력해 주세요.">
+            <div class="err" id="c-name-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="c-bizno">사업자등록번호 <span class="req">*</span></label>
+            <input class="input" id="c-bizno" type="text" inputmode="numeric" placeholder="000-00-00000" data-rule="bizno" data-format="bizno">
+            <div class="err" id="c-bizno-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="c-ceo">대표자명 <span class="req">*</span></label>
+            <input class="input" id="c-ceo" type="text" data-rule="name">
+            <div class="err" id="c-ceo-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="c-open">개업일자 <span class="req">*</span></label>
+            <input class="input" id="c-open" type="date" data-rule="pastDate" data-msg="개업일자를 선택해 주세요.">
+            <div class="err" id="c-open-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="c-industry">업종 <span class="opt">(선택)</span></label>
+            <input class="input" id="c-industry" type="text" placeholder="예: 소프트웨어 개발">
+          </div>
+          <div class="field">
+            <label class="lbl" for="c-addr">소재지 <span class="opt">(선택)</span></label>
+            <input class="input" id="c-addr" type="text" placeholder="예: 성남시 중원구">
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3><span class="n">3</span>채용 담당자</h3>
+        <div class="grid">
+          <div class="field">
+            <label class="lbl" for="c-mgr">담당자 이름 <span class="req">*</span></label>
+            <input class="input" id="c-mgr" type="text" data-rule="name">
+            <div class="err" id="c-mgr-err"></div>
+          </div>
+          <div class="field">
+            <label class="lbl" for="c-phone">담당자 연락처 <span class="req">*</span></label>
+            <input class="input" id="c-phone" type="tel" inputmode="numeric" placeholder="010-0000-0000 또는 031-000-0000" data-rule="phone" data-format="phone">
+            <div class="err" id="c-phone-err"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3><span class="n">4</span>첨부 파일</h3>
+        <div class="files">
+          <div class="field file-box" data-key="bizCert" data-required="true">
+            <div class="lbl">사업자등록증 <span class="req">* (PDF)</span></div>
+            <label class="drop">
+              <input type="file" accept="application/pdf,.pdf">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+              <span class="big">사업자등록증 PDF 선택</span>
+              <span>또는 여기로 끌어다 놓기 · 최대 10MB</span>
+            </label>
+            <div class="file-ok"></div>
+            <div class="err"></div>
+          </div>
+        </div>
+        <div class="hint" style="margin-top:12px">담당 선생님이 사업자등록증을 확인한 뒤 가입을 승인합니다.</div>
+      </div>
+    </form>
+
+    <div class="form-error" id="err4" role="alert"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-line" data-action="prev">이전</button>
+      <button type="button" class="btn btn-primary" id="submit4">가입 신청</button>
+    </div>
+  </section>
+
+  <!-- ================= STEP 5 : 회원가입 완료 ================= -->
+  <section class="panel" id="step5" aria-labelledby="h5">
+    <div class="done-box">
+      <div class="done-icon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+      <h2 id="h5" tabindex="-1">가입 신청이 완료되었습니다</h2>
+      <p id="doneMsg"></p>
+      <p class="hint" style="margin-top:6px">승인이 완료되면 로그인하여 서비스를 이용할 수 있어요.</p>
+      <div class="flow" aria-label="진행 상황">
+        <span>가입 신청</span><span class="now">담당 선생님 확인 중</span><span>승인 · 이메일 안내</span><span>서비스 이용</span>
+      </div>
+      <div class="summary"><dl id="summary"></dl></div>
+      <!-- 캡처용으로 숨김: 테스트 때 아래 주석을 풀면 제출 데이터를 볼 수 있음
+      <details class="test">
+        <summary>제출 데이터 보기 (테스트용)</summary>
+        <pre id="payload"></pre>
+      </details>
+      -->
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" data-action="cancel">메인으로</button>
+    </div>
+  </section>
+</main>
+
+<!-- =====================================================================
+     데이터 (나중에는 서버의 codes 테이블에서 받아옴)
+     ===================================================================== -->
+<script>
+const DATA = {
+  orgName: '성일정보고등학교',
+  schools: ['성일정보고등학교'],
+  firstGradYear: 2000,
+
+  // 취업희망분야 (최대 3개 선택)
+  fields: ['사무·행정','회계·세무','금융·보험','유통·판매·영업','웹·앱 개발','소프트웨어 개발',
+           '네트워크·서버·보안','데이터·AI','디자인','영상·미디어','전기·전자','기계·생산',
+           '자동차 정비','건축·인테리어','조리·제과·제빵','미용·뷰티','관광·서비스','보건·복지','기타'],
+
+  // 자주 찾는 자격증 (빠른 선택 버튼)
+  quickCerts: ['정보처리기능사','웹디자인개발기능사','컴퓨터활용능력 2급','ITQ 엑셀','GTQ 1급','전기기능사','전자기기기능사','전산회계 2급'],
+
+  // 자격증 목록 (시연용 일부. 실제 서비스는 한국산업인력공단 국가자격 종목 목록 + 공인 민간자격을 DB에 넣어 사용)
+  certs: {
+    'IT·소프트웨어': ['정보처리기능사','정보처리산업기사','정보처리기사','정보기기운용기능사','전자계산기기능사',
+      '정보보안산업기사','빅데이터분석기사','리눅스마스터 1급','리눅스마스터 2급','네트워크관리사 2급','SQLD',
+      '컴퓨터활용능력 1급','컴퓨터활용능력 2급','워드프로세서','ITQ 한글','ITQ 엑셀','ITQ 파워포인트'],
+    '디자인·미디어': ['웹디자인개발기능사','컴퓨터그래픽스운용기능사','시각디자인산업기사','컬러리스트산업기사',
+      'GTQ 1급','GTQ 2급','GTQi 1급','멀티미디어콘텐츠제작전문가','게임그래픽전문가','게임기획전문가','게임프로그래밍전문가'],
+    '전기·전자': ['전기기능사','전기산업기사','전기공사산업기사','전자기기기능사','전자캐드기능사','전자산업기사','승강기기능사'],
+    '기계·자동차': ['기계가공조립기능사','컴퓨터응용선반기능사','컴퓨터응용밀링기능사','전산응용기계제도기능사',
+      '용접기능사','특수용접기능사','공유압기능사','생산자동화기능사','3D프린터운용기능사','기계설계산업기사',
+      '자동차정비기능사','자동차정비산업기사','자동차보수도장기능사','자동차차체수리기능사','지게차운전기능사','굴착기운전기능사'],
+    '건축·토목': ['전산응용건축제도기능사','실내건축기능사','건축도장기능사','측량기능사'],
+    '사무·회계·경영': ['전산회계 1급','전산회계 2급','전산세무 2급','FAT 1급','FAT 2급','TAT 2급',
+      '전산회계운용사 2급','전산회계운용사 3급','비서 2급','전자상거래운용사','유통관리사 2급','한국사능력검정시험'],
+    '조리·제과': ['한식조리기능사','양식조리기능사','중식조리기능사','일식조리기능사','제과기능사','제빵기능사'],
+    '미용': ['미용사(일반)','미용사(피부)','미용사(네일)','미용사(메이크업)']
+  },
+  maxCerts: 20,
+  maxFields: 3,
+  maxFileMB: 10
+};
+</script>
+
+<!-- =====================================================================
+     동작 스크립트
+     ===================================================================== -->
+<script>
+(() => {
+  'use strict';
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+  const state = {
+    step: 1, type: null,
+    email: '', emailVerified: false,
+    code: null, expireAt: 0, timerId: null,
+    certs: [],          // [{name, category, custom}]
+    fields: [],         // ['웹·앱 개발', ...]
+    files: {}           // {resume: File, coverLetter: File, bizCert: File}
+  };
+
+  /* ---------- 기본 세팅 ---------- */
+  $$('.org').forEach(el => el.textContent = DATA.orgName);
+  $('#schoolList').innerHTML = DATA.schools.map(s => `<option value="${s}">`).join('');
+
+  const yearSel = $('#g-year');
+  const thisYear = new Date().getFullYear();
+  // 졸업 연도: 내년(졸업 예정)부터 DATA.firstGradYear까지
+  yearSel.innerHTML = '<option value="">연도</option>' +
+    Array.from({ length: thisYear + 2 - DATA.firstGradYear }, (_, i) => thisYear + 1 - i)
+      .map(y => `<option value="${y}">${y}년</option>`).join('');
+  // 졸업 월: 2월 졸업만 있는 게 아니므로 1~12월 모두
+  $('#g-month').innerHTML = '<option value="">월</option>' +
+    Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
+      .map(m => `<option value="${m}">${m}월</option>`).join('');
+
+  // 생년월일: 만 15세 이상 ~ 1960년생
+  const birth = $('#g-birth');
+  birth.min = '1960-01-01';
+  birth.max = `${thisYear - 15}-12-31`;
+  $('#c-open').max = new Date().toISOString().slice(0, 10);
+
+  /* ---------- 단계 이동 ---------- */
+  let isFirstRender = true;
+  function goTo(n) {
+    state.step = n;
+    $$('.panel').forEach(p => p.classList.toggle('active', p.id === 'step' + n));
+    $$('.steps li').forEach(li => {
+      const s = +li.dataset.step;
+      li.classList.toggle('done', s < n);
+      li.classList.toggle('current', s === n);
+      if (s === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    });
+    if (n === 4) showForm();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const h = $(`#step${n} [tabindex="-1"]`);
+    // 첫 화면에서는 포커스를 옮기지 않음 (단계를 넘길 때만)
+    if (h && !isFirstRender) setTimeout(() => h.focus({ preventScroll: true }), 250);
+  }
+  function showError(id, msg) {
+    const el = $(id);
+    el.textContent = msg || '';
+    el.classList.toggle('show', !!msg);
+  }
+
+  $$('[data-action="prev"]').forEach(b => b.addEventListener('click', () => goTo(state.step - 1)));
+  $$('[data-action="cancel"]').forEach(b => b.addEventListener('click', () => {
+    if (state.step === 5 || confirm('가입을 취소하고 처음 화면으로 돌아갈까요?')) location.href = location.pathname;
+  }));
+
+  /* ---------- STEP 1 : 약관 ---------- */
+  const agrees = $$('.agree');
+  const agreeAll = $('#agreeAll');
+  agreeAll.addEventListener('change', () => {
+    agrees.forEach(c => c.checked = agreeAll.checked);
+    showError('#err1', '');
+  });
+  agrees.forEach(c => c.addEventListener('change', () => {
+    agreeAll.checked = agrees.every(x => x.checked);
+    if (agreeAll.checked) showError('#err1', '');
+  }));
+  $('#next1').addEventListener('click', () => {
+    const miss = agrees.find(c => !c.checked);
+    if (miss) {
+      const name = miss.id === 'agreePrivacy' ? '개인정보 수집 및 이용' : '서비스이용약관';
+      showError('#err1', `${name}에 동의해 주세요.`);
+      miss.focus();
+      return;
+    }
+    showError('#err1', '');
+    goTo(2);
+  });
+
+  /* ---------- STEP 2 : 회원유형 ---------- */
+  $$('input[name="memberType"]').forEach(r => r.addEventListener('change', () => {
+    state.type = r.value;
+    showError('#err2', '');
+  }));
+  $('#next2').addEventListener('click', () => {
+    if (!state.type) { showError('#err2', '회원 유형을 선택해 주세요.'); return; }
+    goTo(3);
+  });
+
+  /* ---------- STEP 3 : 이메일 인증 ---------- */
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const emailIn = $('#email'), codeIn = $('#code');
+
+  $('#sendCode').addEventListener('click', () => {
+    const v = emailIn.value.trim();
+    if (!emailRe.test(v)) { fieldError(emailIn, '올바른 이메일 주소를 입력해 주세요.'); emailIn.focus(); return; }
+    fieldError(emailIn, '');
+    // 실제 서비스: 서버가 인증번호를 만들어 메일로 보냄. 여기서는 화면에 표시.
+    state.code = String(Math.floor(100000 + Math.random() * 900000));
+    state.expireAt = Date.now() + 3 * 60 * 1000;
+    state.email = v;
+    $('#demoCode').textContent = state.code;
+    $('#demo').classList.add('show');
+    codeIn.disabled = false; codeIn.value = ''; codeIn.focus();
+    $('#checkCode').disabled = false;
+    $('#sendCode').textContent = '다시 받기';
+    fieldError(codeIn, '');
+    startTimer();
+  });
+
+  function startTimer() {
+    clearInterval(state.timerId);
+    const tick = () => {
+      const left = Math.max(0, state.expireAt - Date.now());
+      const m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60;
+      $('#timer').textContent = `${m}:${String(s).padStart(2, '0')}`;
+      if (!left) { clearInterval(state.timerId); $('#timer').textContent = '만료'; }
+    };
+    tick();
+    state.timerId = setInterval(tick, 1000);
+  }
+
+  codeIn.addEventListener('input', () => { codeIn.value = codeIn.value.replace(/\D/g, '').slice(0, 6); });
+  codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') $('#checkCode').click(); });
+
+  $('#checkCode').addEventListener('click', () => {
+    if (Date.now() > state.expireAt) { fieldError(codeIn, '인증 시간이 지났습니다. 인증번호를 다시 받아 주세요.'); return; }
+    if (codeIn.value !== state.code) { fieldError(codeIn, '인증번호가 일치하지 않습니다.'); return; }
+    fieldError(codeIn, '');
+    setVerified(state.email);
+  });
+
+  function setVerified(email) {
+    state.emailVerified = true;
+    state.email = email;
+    clearInterval(state.timerId);
+    emailIn.value = email; emailIn.readOnly = true;
+    codeIn.disabled = true;
+    $('#checkCode').disabled = true;
+    $('#sendCode').textContent = '변경';
+    $('#timer').textContent = '';
+    $('#demo').classList.remove('show');
+    $('#verified').classList.add('show');
+    $('#next3').disabled = false;
+  }
+
+  // 인증 후 '변경'을 누르면 다시 입력할 수 있게
+  $('#sendCode').addEventListener('click', e => {
+    if (state.emailVerified && emailIn.readOnly) {
+      e.stopImmediatePropagation();
+      state.emailVerified = false;
+      emailIn.readOnly = false; emailIn.focus();
+      $('#sendCode').textContent = '인증번호 받기';
+      $('#verified').classList.remove('show');
+      $('#next3').disabled = true;
+    }
+  }, true);
+
+  $('#next3').addEventListener('click', () => {
+    if (!state.emailVerified) { showError('#err3', '이메일 인증을 완료해 주세요.'); return; }
+    goTo(4);
+  });
+
+  /* ---------- STEP 4 : 회원정보 ---------- */
+  const formG = $('#formGraduate'), formC = $('#formCompany');
+  function showForm() {
+    formG.hidden = state.type !== 'graduate';
+    formC.hidden = state.type !== 'company';
+    $$('.acct-email').forEach(i => i.value = state.email);
+  }
+
+  // 입력 서식: 전화번호, 사업자등록번호
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.format === 'phone') t.value = formatPhone(t.value);
+    if (t.dataset.format === 'bizno') t.value = formatBizNo(t.value);
+    if (t.getAttribute('aria-invalid') === 'true') validateField(t);
+  });
+  document.addEventListener('change', e => {
+    if (e.target.matches('select.input, input[type=date]') && e.target.getAttribute('aria-invalid') === 'true') validateField(e.target);
+  });
+
+  function formatPhone(v) {
+    const d = v.replace(/\D/g, '').slice(0, 11);
+    if (d.startsWith('02')) {
+      if (d.length <= 2) return d;
+      if (d.length <= 5) return `${d.slice(0, 2)}-${d.slice(2)}`;
+      if (d.length <= 9) return `${d.slice(0, 2)}-${d.slice(2, 5)}-${d.slice(5)}`;
+      return `${d.slice(0, 2)}-${d.slice(2, 6)}-${d.slice(6, 10)}`;
+    }
+    if (d.length <= 3) return d;
+    if (d.length <= 6) return `${d.slice(0, 3)}-${d.slice(3)}`;
+    if (d.length <= 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+    return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+  }
+  function formatBizNo(v) {
+    const d = v.replace(/\D/g, '').slice(0, 10);
+    if (d.length <= 3) return d;
+    if (d.length <= 5) return `${d.slice(0, 3)}-${d.slice(3)}`;
+    return `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}`;
+  }
+  // 사업자등록번호 검증번호(마지막 자리) 확인
+  function validBizNo(v) {
+    const d = v.replace(/\D/g, '');
+    if (d.length !== 10) return false;
+    const w = [1, 3, 7, 1, 3, 7, 1, 3, 5];
+    let sum = 0;
+    for (let i = 0; i < 9; i++) sum += +d[i] * w[i];
+    sum += Math.floor((+d[8] * 5) / 10);
+    return (10 - (sum % 10)) % 10 === +d[9];
+  }
+
+  function fieldError(input, msg) {
+    const err = document.getElementById(input.id + '-err');
+    if (err) err.textContent = msg;
+    input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    if (err) input.setAttribute('aria-describedby', err.id);
+    return !msg;
+  }
+
+  function validateField(el) {
+    const v = el.value.trim();
+    switch (el.dataset.rule) {
+      case 'required':
+        return fieldError(el, v ? '' : (el.dataset.msg || '필수 입력 항목입니다.'));
+      case 'name':
+        if (!v) return fieldError(el, '이름을 입력해 주세요.');
+        return fieldError(el, /^[가-힣a-zA-Z\s]{2,30}$/.test(v) ? '' : '한글 또는 영문 2자 이상으로 입력해 주세요.');
+      case 'password':
+        if (!v) return fieldError(el, '비밀번호를 입력해 주세요.');
+        return fieldError(el, /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d\s]).{8,20}$/.test(el.value) ? '' : '영문, 숫자, 특수문자를 모두 포함해 8~20자로 입력해 주세요.');
+      case 'password2': {
+        const p = document.getElementById(el.dataset.match).value;
+        if (!el.value) return fieldError(el, '비밀번호를 한 번 더 입력해 주세요.');
+        return fieldError(el, el.value === p ? '' : '비밀번호가 일치하지 않습니다.');
+      }
+      case 'birth':
+        if (!v) return fieldError(el, '생년월일을 선택해 주세요.');
+        return fieldError(el, (v >= el.min && v <= el.max) ? '' : '생년월일을 다시 확인해 주세요.');
+      case 'pastDate':
+        if (!v) return fieldError(el, el.dataset.msg);
+        return fieldError(el, v <= el.max ? '' : '오늘 이후 날짜는 선택할 수 없습니다.');
+      case 'phone':
+        if (!v) return fieldError(el, '전화번호를 입력해 주세요.');
+        return fieldError(el, /^0\d{1,2}-\d{3,4}-\d{4}$/.test(v) ? '' : '전화번호 형식을 확인해 주세요.');
+      case 'bizno':
+        if (!v) return fieldError(el, '사업자등록번호를 입력해 주세요.');
+        return fieldError(el, validBizNo(v) ? '' : '유효하지 않은 사업자등록번호입니다. 다시 확인해 주세요.');
+      default: return true;
+    }
+  }
+  // 입력칸에서 벗어날 때 바로 검사
+  document.addEventListener('focusout', e => {
+    if (e.target.dataset && e.target.dataset.rule && e.target.value) validateField(e.target);
+  });
+
+  /* ---------- 자격증 선택 (검색 + 직접 입력) ---------- */
+  const certIndex = Object.entries(DATA.certs).flatMap(([cat, list]) => list.map(name => ({ name, category: cat })));
+  const norm = s => s.replace(/\s/g, '').toLowerCase();
+  const certIn = $('#certInput'), certList = $('#certList');
+  let activeIdx = -1, options = [];
+
+  function renderCertList() {
+    const q = certIn.value.trim();
+    if (!q) { closeList(); return; }
+    const nq = norm(q);
+    const hits = certIndex.filter(c => norm(c.name).includes(nq)).slice(0, 12);
+    const exact = certIndex.some(c => norm(c.name) === nq);
+    options = hits.map(c => ({ ...c, custom: false }));
+    if (!exact) options.push({ name: q, category: '직접 입력', custom: true });
+
+    const hl = name => {
+      const i = norm(name).indexOf(nq);
+      if (i < 0) return esc(name);
+      // 공백을 무시한 위치를 원래 문자열 위치로 바꿔 강조
+      let count = -1, start = -1, end = -1;
+      for (let k = 0; k < name.length; k++) {
+        if (name[k] !== ' ') count++;
+        if (count === i && start < 0) start = k;
+        if (count === i + nq.length - 1) { end = k + 1; break; }
+      }
+      return esc(name.slice(0, start)) + '<mark>' + esc(name.slice(start, end)) + '</mark>' + esc(name.slice(end));
+    };
+    certList.innerHTML = options.map((o, i) => o.custom
+      ? `<li role="option" id="opt${i}" data-i="${i}" class="custom">‘${esc(o.name)}’ 직접 입력으로 추가</li>`
+      : `<li role="option" id="opt${i}" data-i="${i}"><span>${hl(o.name)}</span><span class="cat">${o.category}</span></li>`
+    ).join('');
+    activeIdx = options.length ? 0 : -1;
+    paintActive();
+    certList.classList.add('open');
+    certIn.setAttribute('aria-expanded', 'true');
+  }
+  function paintActive() {
+    $$('li', certList).forEach((li, i) => li.setAttribute('aria-selected', i === activeIdx ? 'true' : 'false'));
+    if (activeIdx >= 0) {
+      certIn.setAttribute('aria-activedescendant', 'opt' + activeIdx);
+      const li = $('#opt' + activeIdx); if (li) li.scrollIntoView({ block: 'nearest' });
+    } else certIn.removeAttribute('aria-activedescendant');
+  }
+  function closeList() {
+    certList.classList.remove('open');
+    certIn.setAttribute('aria-expanded', 'false');
+    activeIdx = -1;
+  }
+  function addCert(c, keepFocus) {
+    if (state.certs.length >= DATA.maxCerts) { alert(`자격증은 최대 ${DATA.maxCerts}개까지 등록할 수 있어요.`); return; }
+    if (state.certs.some(x => norm(x.name) === norm(c.name))) { certIn.value = ''; closeList(); return; }
+    state.certs.push({ name: c.name.trim(), category: c.category, custom: !!c.custom });
+    certIn.value = '';
+    closeList();
+    renderCertChips();
+    if (!keepFocus) certIn.focus();
+  }
+  function removeCert(name) {
+    state.certs = state.certs.filter(c => c.name !== name);
+    renderCertChips();
+  }
+  function renderCertChips() {
+    $('#certChips').innerHTML = state.certs.map(c =>
+      `<span class="chip ${c.custom ? 'custom' : ''}">${esc(c.name)}${c.custom ? ' <small>(직접입력)</small>' : ''}
+        <button type="button" aria-label="${esc(c.name)} 삭제" data-remove="${esc(c.name)}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button></span>`).join('');
+    if (!state.certs.length) $('#certChips').innerHTML = '<span class="none">아직 선택한 자격증이 없어요. 위에서 검색하거나 목록에서 골라 주세요.</span>';
+    $('#certCount').textContent = state.certs.length + '개';
+    // 목록의 체크 상태와 분야별 선택 개수 맞추기
+    $$('#certGrid input').forEach(cb => cb.checked = state.certs.some(c => c.name === cb.value));
+    renderCats();
+  }
+
+  /* 분야별 목록 보기 (목록이 길어져도 칸 높이는 고정, 안에서 스크롤) */
+  const cats = [['자주 찾는 자격증', DATA.quickCerts], ...Object.entries(DATA.certs)];
+  let catIdx = 0;
+  const catOf = name => (certIndex.find(c => c.name === name) || {}).category || '기타';
+  function renderCats() {
+    $('#certCats').innerHTML = cats.map(([cat, list], i) => {
+      const n = list.filter(name => state.certs.some(c => c.name === name)).length;
+      return `<button type="button" role="tab" id="cat${i}" data-i="${i}" aria-controls="certGrid" aria-selected="${i === catIdx}">${cat}${n ? `<span class="n">${n}</span>` : ''}</button>`;
+    }).join('');
+  }
+  function renderGrid() {
+    const list = cats[catIdx][1];
+    $('#certGrid').setAttribute('aria-labelledby', 'cat' + catIdx);
+    $('#certGrid').innerHTML = list.map(name =>
+      `<label><input type="checkbox" value="${esc(name)}"${state.certs.some(c => c.name === name) ? ' checked' : ''}> ${esc(name)}</label>`).join('');
+  }
+  $('#certCats').addEventListener('click', e => {
+    const b = e.target.closest('[data-i]'); if (!b) return;
+    catIdx = +b.dataset.i;
+    renderCats(); renderGrid();
+    $('#certGrid').scrollTop = 0;
+    $('#cat' + catIdx).focus();
+  });
+  $('#certGrid').addEventListener('change', e => {
+    const cb = e.target; if (cb.type !== 'checkbox') return;
+    if (cb.checked) addCert({ name: cb.value, category: catOf(cb.value) }, true);
+    else removeCert(cb.value);
+  });
+  $('#certBrowseBtn').addEventListener('click', () => {
+    const box = $('#certBrowser'), opening = box.hidden;
+    box.hidden = !opening;
+    $('#certBrowseBtn').setAttribute('aria-expanded', String(opening));
+    $('#certBrowseBtn').textContent = opening ? '목록 닫기' : '목록 보기';
+  });
+  // + 추가: 목록에 있는 이름이면 그 자격증으로, 없으면 직접 입력으로
+  $('#certAdd').addEventListener('click', () => {
+    const v = certIn.value.trim();
+    if (!v) { certIn.focus(); return; }
+    const hit = certIndex.find(c => norm(c.name) === norm(v));
+    addCert(hit || { name: v, category: '직접 입력', custom: true });
+  });
+  renderGrid();
+  renderCertChips();
+
+  certIn.addEventListener('input', renderCertList);
+  certIn.addEventListener('focus', () => { if (certIn.value) renderCertList(); });
+  certIn.addEventListener('keydown', e => {
+    if (!certList.classList.contains('open')) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = Math.min(options.length - 1, activeIdx + 1); paintActive(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = Math.max(0, activeIdx - 1); paintActive(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (activeIdx >= 0) addCert(options[activeIdx]); }
+    else if (e.key === 'Escape') closeList();
+  });
+  certList.addEventListener('mousedown', e => {
+    const li = e.target.closest('li[data-i]');
+    if (li) { e.preventDefault(); addCert(options[+li.dataset.i]); }
+  });
+  certIn.addEventListener('blur', () => setTimeout(closeList, 120));
+  $('#certChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-remove]');
+    if (b) removeCert(b.dataset.remove);
+  });
+
+  /* ---------- 취업희망분야 (최대 3개) ---------- */
+  DATA.fields.forEach(f => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pill'; b.textContent = f;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      const on = state.fields.includes(f);
+      if (on) state.fields = state.fields.filter(x => x !== f);
+      else {
+        if (state.fields.length >= DATA.maxFields) {
+          $('#g-fields-err').textContent = `취업희망분야는 최대 ${DATA.maxFields}개까지 선택할 수 있어요.`;
+          return;
+        }
+        state.fields.push(f);
+      }
+      $('#g-fields-err').textContent = '';
+      b.setAttribute('aria-pressed', String(!on));
+      $('#fieldCount').textContent = `${state.fields.length} / ${DATA.maxFields}`;
+    });
+    $('#fieldPills').appendChild(b);
+  });
+
+  /* ---------- 파일 첨부 (PDF만, 파일 앞부분으로 진짜 PDF인지 확인) ---------- */
+  $$('.file-box').forEach(box => {
+    const key = box.dataset.key;
+    const input = $('input[type=file]', box);
+    const drop = $('.drop', box);
+    const ok = $('.file-ok', box);
+    const err = $('.err', box);
+
+    const take = async file => {
+      err.textContent = '';
+      if (!file) return;
+      if (!/\.pdf$/i.test(file.name)) { err.textContent = 'PDF 파일만 올릴 수 있어요.'; input.value = ''; return; }
+      if (file.size > DATA.maxFileMB * 1024 * 1024) { err.textContent = `파일 크기는 ${DATA.maxFileMB}MB 이하만 가능해요.`; input.value = ''; return; }
+      const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+      if (String.fromCharCode(...head) !== '%PDF-') { err.textContent = 'PDF 형식이 아닌 파일입니다. 확장자만 바꾼 파일은 올릴 수 없어요.'; input.value = ''; return; }
+      state.files[key] = file;
+      box.classList.add('has');
+      ok.classList.add('show');
+      ok.innerHTML = `
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1F5F55" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 00-1 1v16a1 1 0 001 1h12a1 1 0 001-1V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/></svg>
+        <div class="meta"><div class="name">${esc(file.name)}</div><div class="size">${fmtSize(file.size)} · PDF 확인됨</div></div>
+        <button type="button" class="btn btn-line" style="height:40px">삭제</button>`;
+      $('button', ok).addEventListener('click', () => {
+        delete state.files[key];
+        input.value = '';
+        box.classList.remove('has');
+        ok.classList.remove('show');
+        input.focus();
+      });
+    };
+
+    input.addEventListener('change', () => take(input.files[0]));
+    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', e => take(e.dataTransfer.files[0]));
+  });
+
+  /* ---------- 가입 신청 ---------- */
+  $('#submit4').addEventListener('click', () => {
+    const form = state.type === 'graduate' ? formG : formC;
+    let firstBad = null;
+    $$('[data-rule]', form).forEach(el => { if (!validateField(el) && !firstBad) firstBad = el; });
+
+    if (state.type === 'graduate' && !state.fields.length) {
+      $('#g-fields-err').textContent = '취업희망분야를 1개 이상 선택해 주세요.';
+      firstBad = firstBad || $('#fieldPills .pill');
+    }
+    $$('.file-box[data-required="true"]', form).forEach(box => {
+      if (!state.files[box.dataset.key]) {
+        $('.err', box).textContent = '사업자등록증 PDF를 첨부해 주세요.';
+        firstBad = firstBad || $('input[type=file]', box);
+      }
+    });
+
+    if (firstBad) {
+      showError('#err4', '입력하지 않았거나 잘못 입력한 항목이 있어요.');
+      firstBad.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => firstBad.focus({ preventScroll: true }), 300);
+      return;
+    }
+    showError('#err4', '');
+    finish(buildPayload());
+  });
+
+  function buildPayload() {
+    const v = id => $('#' + id).value.trim();
+    const fileInfo = k => state.files[k] ? { name: state.files[k].name, size: state.files[k].size } : null;
+    const agreedAt = new Date().toISOString();
+    const base = {
+      memberType: state.type, email: state.email,
+      consents: { privacy: { version: '2026-01', agreedAt }, terms: { version: '2026-01', agreedAt } }
+    };
+    if (state.type === 'graduate') return {
+      ...base,
+      name: v('g-name'), birthDate: v('g-birth'), phone: v('g-phone'),
+      school: v('g-school'), major: v('g-major'), graduation: `${v('g-year')}-${v('g-month')}`,
+      certificates: state.certs, desiredFields: state.fields,
+      files: { resume: fileInfo('resume'), coverLetter: fileInfo('coverLetter') }
+    };
+    return {
+      ...base,
+      companyName: v('c-name'), bizNo: v('c-bizno'), ceoName: v('c-ceo'), openedOn: v('c-open'),
+      industry: v('c-industry') || null, address: v('c-addr') || null,
+      manager: { name: v('c-mgr'), phone: v('c-phone') },
+      files: { bizCert: fileInfo('bizCert') }
+    };
+  }
+
+  function finish(p) {
+    const rows = p.memberType === 'graduate'
+      ? [['회원 유형', '졸업생 회원'], ['이메일(아이디)', p.email], ['이름', p.name],
+         ['졸업', `${p.school} · ${p.major} · ${p.graduation.replace('-', '년 ')}월`],
+         ['자격증', p.certificates.map(c => c.name).join(', ') || '없음'],
+         ['희망 분야', p.desiredFields.join(', ')],
+         ['첨부', [p.files.resume && '이력서', p.files.coverLetter && '자기소개서'].filter(Boolean).join(', ') || '없음']]
+      : [['회원 유형', '기업 회원'], ['이메일(아이디)', p.email], ['회사명', p.companyName],
+         ['사업자등록번호', p.bizNo], ['담당자', `${p.manager.name} (${p.manager.phone})`], ['첨부', '사업자등록증']];
+    $('#summary').innerHTML = rows.map(([k, val]) => `<dt>${k}</dt><dd>${esc(val)}</dd>`).join('');
+    $('#doneMsg').innerHTML = p.memberType === 'graduate'
+      ? '담당 선생님이 졸업 여부를 확인한 뒤 승인하면 <b>' + esc(p.email) + '</b>로 안내해 드립니다.'
+      : '담당 선생님이 사업자등록증을 확인한 뒤 승인하면 <b>' + esc(p.email) + '</b>로 안내해 드립니다.';
+    // 테스트용 제출 데이터 (위 details 주석을 풀면 표시됨)
+    const pre = $('#payload'); if (pre) pre.textContent = JSON.stringify(p, null, 2);
+    goTo(5);
+  }
+
+  /* ---------- 도우미 ---------- */
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function fmtSize(b) { return b < 1024 * 1024 ? (b / 1024).toFixed(0) + 'KB' : (b / 1024 / 1024).toFixed(1) + 'MB'; }
+
+  /* ---------- 화면 캡처용 바로가기: #step=4&type=company ---------- */
+  function fromHash() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    const n = +h.get('step');
+    if (!n || n < 1 || n > 5) { goTo(1); return; }
+    if (n >= 2) { agrees.forEach(c => c.checked = true); agreeAll.checked = true; }
+    if (n >= 3) {
+      state.type = h.get('type') === 'company' ? 'company' : 'graduate';
+      $(`input[name="memberType"][value="${state.type}"]`).checked = true;
+    }
+    if (n >= 4) setVerified(h.get('email') || 'sample@email.com');
+    goTo(n === 5 ? 4 : n);
+  }
+  fromHash();
+  isFirstRender = false;
+})();
+</script>
+</body>
+</html>
