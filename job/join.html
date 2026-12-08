@@ -524,7 +524,7 @@ details.test pre{background:var(--top); color:#D5DEE7; padding:16px; border-radi
       <b>왜 이메일로 인증하나요?</b>
       <ul>
         <li>가입 승인 결과, 기업의 채용 제안, 비밀번호 찾기 안내가 이 이메일로 발송됩니다.</li>
-        <li>본인 확인은 가입 후 담당 선생님이 졸업증명서(또는 학교 명단)·사업자등록증으로 한 번 더 확인합니다.</li>
+        <li id="whyCheck">본인 확인은 가입 후 담당 선생님이 졸업증명서(또는 학교 명단)·사업자등록증으로 한 번 더 확인합니다.</li>
       </ul>
     </div>
 
@@ -903,6 +903,12 @@ const DATA = {
       li.classList.toggle('current', s === n);
       if (s === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     });
+    if (n === 3) {
+      // 회원 유형에 맞는 확인 서류 안내
+      $('#whyCheck').textContent = state.type === 'company'
+        ? '기업 확인은 가입 후 담당 선생님이 사업자등록증으로 한 번 더 확인합니다.'
+        : '본인 확인은 가입 후 담당 선생님이 졸업증명서 또는 학교 졸업생 명단으로 한 번 더 확인합니다.';
+    }
     if (n === 4) showForm();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     const h = $(`#step${n} [tabindex="-1"]`);
@@ -1033,6 +1039,8 @@ const DATA = {
     formG.hidden = state.type !== 'graduate';
     formC.hidden = state.type !== 'company';
     $$('.acct-email').forEach(i => i.value = state.email);
+    // 단계 표시는 공통(회원정보 작성)으로 두고, 화면 제목만 유형에 맞게
+    $('#h4').textContent = state.type === 'company' ? '기업정보 작성' : '회원정보 작성';
   }
 
   // 입력 서식: 전화번호, 사업자등록번호
