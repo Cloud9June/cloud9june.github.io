@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>성일정보고 졸업생 인력풀</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --main-color: #004a99;
+      --sub-color: #eef5ff;
+    }
+
+    body { 
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); 
+      font-family: 'Noto Sans KR', sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+
+    input::placeholder, 
+    textarea::placeholder {
+      color: #adb5bd !important;   /* 연한 회색 */
+      font-size: 0.85rem;          /* 본문보다 약간 작게 */
+      font-weight: 300;            /* 얇은 폰트 두께 */
+      font-style: italic;          /* 기울임꼴로 '예시'임을 강조 */
+      opacity: 0.7;                /* 투명도를 주어 더 배경처럼 보이게 함 */
+    }
+
+    /* 포커스(클릭)했을 때는 힌트가 더 연해지거나 사라지게 보정 */
+    input:focus::placeholder {
+      opacity: 0.3;
+    }
+
+    .app-container {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+      overflow: hidden;
+      margin: auto;
+      transition: all 0.3s ease;
+    }
+
+    .narrow-width { max-width: 500px; padding: 50px 30px; }
+    .wide-width { max-width: 1100px; padding: 40px 20px; background-color: #f8f9fa; }
+
+    .school-logo { width: 100px; margin-bottom: 25px; }
+
+    .quote-box {
+      background-color: #f8fbff;
+      border-left: 4px solid var(--main-color);
+      padding: 15px;
+      margin-bottom: 30px;
+      text-align: left;
+      border-radius: 0 10px 10px 0;
+    }
+
+    .quote-text {
+      color: #555; font-size: 0.95rem; line-height: 1.6; word-break: keep-all; margin: 0;
+    }
+
+    .btn-main { background-color: var(--main-color); color: white; border: none; padding: 12px; font-weight: 600; border-radius: 10px; }
+    .btn-main:hover { background-color: #003366; color: white; transform: translateY(-2px); }
+    .btn-outline-main { border: 2px solid var(--main-color); color: var(--main-color); padding: 12px; font-weight: 600; border-radius: 10px; background: transparent; }
+    .btn-outline-main:hover { background-color: var(--sub-color); }
+
+    .student-card { 
+      background: white; border: 1px solid #eee; border-radius: 15px; 
+      transition: all 0.3s ease; height: 100%; 
+    }
+    .student-card:hover { transform: translateY(-10px); box-shadow: 0 10px 20px rgba(0,0,0,0.08); }
+    .badge-dept { background-color: var(--sub-color); color: var(--main-color); font-weight: 600; }
+    .badge-skill { background-color: #f1f3f4; color: #5f6368; font-size: 0.75rem; padding: 4px 8px; border-radius: 5px; margin: 2px; display: inline-block; }
+    .status-active { background-color: #28a745 !important; color: white; }
+    
+    .loading-spinner { display: none; text-align: center; padding: 50px; }
+
+    .form-control-lg::placeholder { font-size: 0.7em; }
+  </style>
+</head>
+<body>
+
+<div class="container d-flex align-items-center justify-content-center" style="min-height: 90vh;">
+  
+  <div id="startScreen" class="app-container narrow-width text-center">
+    <img src="SchoolOfLogo.gif" alt="성일 로고" class="school-logo">
+    <h3 class="fw-bold mb-4">성일정보고 졸업생 인력풀</h3>
+    <div class="quote-box">
+      <p class="quote-text">
+        "우리 학교는 졸업생 여러분을 <strong>끝까지 책임집니다.</strong><br>
+        포기하지 말고 도전하세요. 성일이 당신의 내일을 응원합니다."
+      </p>
+    </div>
+    <div class="d-grid gap-3">
+      <button class="btn btn-outline-main" onclick="showPage('registerPage')">📍 졸업생 인재 등록</button>
+      <button class="btn btn-main" onclick="showPage('loginPage')">학교 / 기업 로그인 (인재 조회)</button>
+    </div>
+    <div class="mt-4 p-3 rounded-3 shadow-sm border" style="background-color: #f1f8ff; border-color: #d1e7ff !important;">
+      <p class="mb-2 small text-dark fw-bold">
+        📢 기업 전용 로그인 안내
+      </p>
+      <p class="mb-0 small text-secondary" style="word-break: keep-all; line-height: 1.6;">
+        발급받으신 기업용 ID가 있으시면 해당 정보로 로그인해 주시기 바랍니다.<br>
+        <span class="text-primary">●</span> <strong>첫 방문이시거나 계정이 없으신 경우</strong>, 아래 번호로 문의하시면 즉시 기업 전용 ID를 발급해 드립니다.<br>
+        <span class="fw-bold text-dark">📞 문의처: 031-720-1392 (취업전략부)</span>
+      </p>
+    </div>
+  </div>
+
+  <div id="loginPage" class="app-container narrow-width text-center" style="display:none;">
+    <h4 class="fw-bold mb-4">기업/학교 로그인</h4>
+    <p class="text-muted small mb-4">인재 정보를 확인하시려면 계정으로 로그인해주세요.</p>
+    <div class="mb-3"><input type="text" id="userId" class="form-control form-control-lg" placeholder="아이디"></div>
+    <div class="mb-4"><input type="password" id="userPw" class="form-control form-control-lg" placeholder="비밀번호"></div>
+    <div class="d-grid gap-2">
+      <button class="btn btn-main" onclick="simpleLogin()">접속하기</button>
+      <button class="btn btn-link text-muted" onclick="showPage('startScreen')">뒤로가기</button>
+    </div>
+  </div>
+
+  <div id="registerPage" class="app-container narrow-width" style="display:none; max-width: 600px;">
+    <h4 class="fw-bold text-center mb-4">인재 정보 등록</h4>
+    <form id="regForm" class="row g-3">
+      <div class="col-md-6"><label class="form-label small fw-bold">성명</label><input type="text" name="이름" class="form-control" required></div>
+      <div class="col-md-6"><label class="form-label small fw-bold">졸업년도</label><input type="number" name="졸업년도" class="form-control" placeholder="2026" required></div>
+      
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">학과</label>
+        <select name="학과" class="form-select" required>
+          <option value="">선택</option>
+          <option value="뷰티스마트케어과">뷰티스마트케어과</option>
+          <option value="부사관과">부사관과</option>
+          <option value="글로벌경영과">글로벌경영과</option>
+          <option value="금융경영과">금융경영과</option>
+          <option value="회계정보과">회계정보과</option>
+          <option value="창업마케팅과">창업마케팅과</option>
+          <option value="AI게임콘텐츠과">AI게임콘텐츠과</option>
+          <option value="스마트웹콘텐츠과">스마트웹콘텐츠과</option>
+          <option value="소프트웨어개발과">소프트웨어개발과</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">성별</label>
+        <select name="성별" class="form-select">
+          <option value="남성">남성</option>
+          <option value="여성">여성</option>
+        </select>
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">담임 선생님</label>
+        <input type="text" name="담임" class="form-control" placeholder="성함 입력">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">희망분야</label>
+        <input type="text" name="희망분야" class="form-control" placeholder="예: 재무, 웹개발">
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">핸드폰 번호</label>
+        <input type="tel" name="연락처" class="form-control" placeholder="010-0000-0000" 
+              pattern="[0-9]{3}-[0-9]{3,4}-[0-9]{4}" title="010-0000-0000 형식으로 입력해주세요." required>
+      </div>
+
+      <div class="col-12"><label class="form-label small fw-bold">보유 자격증 (콤마로 구분)</label><textarea name="자격증" class="form-control" rows="2"></textarea></div>
+      
+      <div class="col-12 d-grid gap-2 mt-4">
+        <button type="button" class="btn btn-main" id="regBtn" onclick="submitRegistration()">등록 신청하기</button>
+        <button type="button" class="btn btn-link text-muted" onclick="showPage('startScreen')">취소</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="poolPage" class="app-container wide-width" style="display:none;">
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let allData = [];
+
+  function showPage(pageId) {
+    const pages = ['startScreen', 'loginPage', 'registerPage', 'poolPage'];
+    pages.forEach(id => document.getElementById(id).style.display = (id === pageId) ? 'block' : 'none');
+  }
+
+  function simpleLogin() {
+    const id = document.getElementById('userId').value;
+    const pw = document.getElementById('userPw').value;
+    
+    if (id && pw) {
+        // 현재 창이 아닌 최상위 창을 이동시켜 메모리 누수를 방지합니다.
+        window.top.location.href = "main.html";
+    } else {
+        alert("아이디와 비밀번호를 입력해주세요.");
+    }
+  }
+
+  // 등록 제출 함수 (데이터 전송 로직)
+  function submitRegistration() {
+    const form = document.getElementById('regForm');
+    const name = form.이름.value.trim();
+    const year = form.졸업년도.value.trim();
+    const dept = form.학과.value;
+
+    if (!name || !year || !dept) {
+        alert("성명, 졸업년도, 학과는 필수 항목입니다.");
+        return;
+    }
+
+    const btn = document.getElementById('regBtn');
+    btn.disabled = true;
+    btn.innerText = "시트로 전송 중...";
+
+    const obj = {
+        이름: name,
+        졸업년도: year,
+        학과: dept,
+        성별: form.성별.value,
+        담임: form.담임.value,
+        희망분야: form.희망분야.value,
+        자격증: form.자격증.value,
+        연락처: form.연락처.value.trim()
+    };
+
+    // 알려주신 배포 URL
+    const GAS_URL = "https://script.google.com/macros/s/AKfycby2Hfb-hb73gmANWD4R2kdczZxW1HivQAB1Pzhs9z2TztdNDaXAZkstk5zDbo81SI0X/exec";
+
+    // 로컬에서도 작동하는 fetch 방식
+    fetch(GAS_URL, {
+        method: 'POST',
+        contentType: 'application/json',
+        body: JSON.stringify(obj)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.result === 'success') {
+        alert("인재 등록이 성공적으로 완료되었습니다!");
+        location.reload();
+        } else {
+        alert("오류 발생: " + data.message);
+        btn.disabled = false;
+        btn.innerText = "등록 신청하기";
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        // CORS 정책 때문에 실제 전송은 성공해도 에러로 빠질 수 있습니다. 
+        // 시트를 확인해보고 데이터가 들어왔다면 성공한 것입니다.
+        alert("전송 요청을 보냈습니다. 시트를 확인해주세요.");
+        btn.disabled = false;
+        btn.innerText = "등록 신청하기";
+    });
+    }
+</script>
+</body>
+</html>

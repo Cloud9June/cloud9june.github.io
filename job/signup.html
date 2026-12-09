@@ -1410,6 +1410,12 @@ const DATA = {
     if (n >= 4) setVerified(h.get('email') || 'sample@email.com');
     goTo(n === 5 ? 4 : n);
   }
+  // 메인에서 '졸업생/기업 사전 가입'으로 들어오면 2단계 회원유형을 미리 선택해 둠 (1단계부터 시작)
+  const qType = new URLSearchParams(location.search).get('type');
+  if (qType === 'graduate' || qType === 'company') {
+    state.type = qType;
+    $(`input[name="memberType"][value="${qType}"]`).checked = true;
+  }
   fromHash();
   isFirstRender = false;
 })();
