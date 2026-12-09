@@ -579,17 +579,25 @@ async function loadReportData() {
 
         let total = 0;
         let normalCount = 0;
+        let errorCount = 0;
         let displayCounter = 0;
-        const errorDetails = [];
+        const noteEntries = [];
 
         seatsData.forEach((seat) => {
           if (seat.isHidden) return; // 빈 공간은 집계에서 제외
           displayCounter++;
           total++;
+          // [임시] 증상 메모(symptomNote)가 적혀 있으면 — 고장 처리된 자리는 사유 뒤에 "ㆍ"로
+          // 이어붙이고, 정상인데 메모만 적힌 자리("곧 교체 예정" 등)도 번호와 함께 비고에 넣는다.
+          const symptomNote = (seat.symptomNote || "").trim();
           if (seat.status === "normal") {
             normalCount++;
+            if (symptomNote) noteEntries.push(`${displayCounter}번(${symptomNote})`);
           } else {
-            errorDetails.push(`${displayCounter}번(${seat.issue || "사유 미상"})`);
+            errorCount++;
+            const issueLabel = seat.issue || "사유 미상";
+            const combined = symptomNote ? `${issueLabel}ㆍ${symptomNote}` : issueLabel;
+            noteEntries.push(`${displayCounter}번(${combined})`);
           }
         });
 
@@ -597,8 +605,8 @@ async function loadReportData() {
           name: lab.name,
           total,
           normalCount,
-          errorCount: errorDetails.length,
-          note: errorDetails.length ? errorDetails.join(", ") : "-",
+          errorCount,
+          note: noteEntries.length ? noteEntries.join(", ") : "-",
         };
       } catch (error) {
         console.error(`${lab.name} 현황 로딩 실패:`, error);
