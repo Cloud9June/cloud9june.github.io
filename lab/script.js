@@ -69,6 +69,8 @@ const issueSelect = document.getElementById("issue-select");
 const substituteFieldEl = document.getElementById("substitute-field");
 const substituteCheckbox = document.getElementById("substitute-checkbox");
 const substituteNoteInput = document.getElementById("substitute-note");
+const asFieldEl = document.getElementById("as-field");
+const asCheckbox = document.getElementById("as-checkbox");
 
 const manageTeachersBtn = document.getElementById("manage-teachers-btn");
 const teacherModal = document.getElementById("teacher-modal");
@@ -592,12 +594,15 @@ async function loadReportData() {
           const symptomNote = (seat.symptomNote || "").trim();
           if (seat.status === "normal") {
             normalCount++;
-            if (symptomNote) noteEntries.push(`${displayCounter}번(${symptomNote})`);
+            if (symptomNote) noteEntries.push({ text: `${displayCounter}번(${symptomNote})`, needsAS: false });
           } else {
             errorCount++;
             const issueLabel = seat.issue || "사유 미상";
             const combined = symptomNote ? `${issueLabel}ㆍ${symptomNote}` : issueLabel;
-            noteEntries.push(`${displayCounter}번(${combined})`);
+            // 🔧 [AS] 유지보수 업체에 맡길 자리는 "🔧" 표시를 앞에 붙여 — 엑셀로 내려받아도
+            // 어떤 게 AS 신청 대상인지, 어떤 게 직접 처리할 건지 바로 구분되게 한다.
+            const prefix = seat.needsAS ? "🔧 " : "";
+            noteEntries.push({ text: `${prefix}${displayCounter}번(${combined})`, needsAS: !!seat.needsAS });
           }
         });
 
@@ -606,7 +611,8 @@ async function loadReportData() {
           total,
           normalCount,
           errorCount,
-          note: noteEntries.length ? noteEntries.join(", ") : "-",
+          noteEntries,
+          note: noteEntries.length ? noteEntries.map((e) => e.text).join(", ") : "-",
         };
       } catch (error) {
         console.error(`${lab.name} 현황 로딩 실패:`, error);
@@ -620,6 +626,17 @@ async function loadReportData() {
   if (reportUpdatedAtEl) {
     reportUpdatedAtEl.textContent = `업데이트: ${new Date().toLocaleString("ko-KR")}`;
   }
+}
+
+/** 비고 칸 — 항목마다 AS 신청 대상이면 파란 배지 스타일, 아니면 기본 스타일로 표시한다. */
+function renderReportNoteCell(noteEntries) {
+  if (!noteEntries || !noteEntries.length) return "-";
+  return noteEntries
+    .map(
+      (entry) =>
+        `<span class="report-note-item${entry.needsAS ? " report-note-item--as" : ""}">${escapeHtml(entry.text)}</span>`
+    )
+    .join(", ");
 }
 
 function renderReportTable(rows) {
@@ -642,7 +659,7 @@ function renderReportTable(rows) {
           <td>${row.total}</td>
           <td>${row.normalCount}</td>
           <td class="report-cell--error-count ${errorClass}">${row.errorCount}</td>
-          <td>${escapeHtml(row.note)}</td>
+          <td>${renderReportNoteCell(row.noteEntries)}</td>
         </tr>`;
     })
     .join("");
@@ -1224,6 +1241,7 @@ async function ensureSeatsExist(lab, existingCount, totalNeeded) {
         issue: "",
         isSubstituted: false,
         substituteNote: "",
+        needsAS: false,
       });
     }
     await batch.commit();
@@ -1265,6 +1283,15 @@ function renderSeatGrid(lab, seatsData, totalNeeded) {
         noteEl.className = "seat-substitute-note";
         noteEl.textContent = "⚠️ 가급적 비권장 · " + (seat.substituteNote || "장비 교체됨");
         seatDiv.appendChild(noteEl);
+      }
+
+      // 🔧 고장난 좌석 중, 직접 고칠 게 아니라 유지보수(AS) 업체에 맡길 자리는 따로 표시한다
+      // (리포트에서도 같은 기준으로 "AS 신청"/"직접 처리"를 구분해서 보여준다).
+      if (seat.status !== "normal" && seat.needsAS) {
+        const asBadgeEl = document.createElement("div");
+        asBadgeEl.className = "seat-as-badge";
+        asBadgeEl.textContent = "🔧 AS 신청";
+        seatDiv.appendChild(asBadgeEl);
       }
 
       const currentNum = displayCounter;
@@ -1342,9 +1369,12 @@ function buildIssueOptionsHtml(seatData) {
   return normalOptions + `<option value="${HIDDEN_OPTION.value}">${HIDDEN_OPTION.label}</option>`;
 }
 
+let modalSeatIsHidden = false; // openModal이 열릴 때마다 갱신 — AS 체크박스를 보여줄지 판단할 때 쓴다.
+
 function openModal(seatData, displayNum) {
   currentDocId = seatData.id;
   modal.classList.remove("hidden");
+  modalSeatIsHidden = !!seatData.isHidden;
 
   modalTitle.textContent = seatData.isHidden ? "빈 공간 설정" : `좌석 상태 변경 (${displayNum}번)`;
   issueSelect.innerHTML = buildIssueOptionsHtml(seatData);
@@ -1358,12 +1388,27 @@ function openModal(seatData, displayNum) {
     substituteNoteInput.value = seatData.substituteNote || "";
     substituteNoteInput.hidden = !substituteCheckbox.checked;
   }
+
+  // 🔧 [AS] 체크 여부는 그대로 기억해두고, 보여줄지 말지는 지금 선택된 고장 유형에 따라 정한다
+  // (고장 종류를 골라야만 "AS 신청" 체크박스가 의미가 있으므로 "정상"/빈 자리 관련 선택지에서는 숨긴다).
+  asCheckbox.checked = !!seatData.needsAS;
+  updateAsFieldVisibility();
+}
+
+/** 지금 select에서 고른 값이 실제 "고장" 종류일 때만 AS 체크박스를 보여준다. */
+function updateAsFieldVisibility() {
+  const issueValue = issueSelect.value;
+  const isErrorSelection =
+    issueValue !== "normal" && issueValue !== HIDDEN_OPTION.value && issueValue !== RESTORE_OPTION.value;
+  asFieldEl.hidden = modalSeatIsHidden || !isErrorSelection;
 }
 
 substituteCheckbox.addEventListener("change", () => {
   substituteNoteInput.hidden = !substituteCheckbox.checked;
   if (substituteCheckbox.checked) substituteNoteInput.focus();
 });
+
+issueSelect.addEventListener("change", updateAsFieldVisibility);
 
 document.getElementById("cancel-btn").addEventListener("click", () => {
   modal.classList.add("hidden");
@@ -1380,12 +1425,30 @@ document.getElementById("save-btn").addEventListener("click", async () => {
   // 빈 자리로 만들거나(비우기) 빈 자리를 복구할 때는 의미가 없으므로 항상 초기화한다.
   const isSubstituted = !substituteFieldEl.hidden && substituteCheckbox.checked;
   const substituteNote = isSubstituted ? substituteNoteInput.value.trim() : "";
+  // 🔧 [AS] 고장 유형을 고른 경우에만 의미가 있는 값이라, 그 외에는 항상 false로 되돌린다.
+  const needsAS = !asFieldEl.hidden && asCheckbox.checked;
 
   let payload;
   if (issueValue === HIDDEN_OPTION.value) {
-    payload = { id: currentDocId, isHidden: true, status: "normal", issue: "", isSubstituted: false, substituteNote: "" };
+    payload = {
+      id: currentDocId,
+      isHidden: true,
+      status: "normal",
+      issue: "",
+      isSubstituted: false,
+      substituteNote: "",
+      needsAS: false,
+    };
   } else if (issueValue === RESTORE_OPTION.value) {
-    payload = { id: currentDocId, isHidden: false, status: "normal", issue: "", isSubstituted: false, substituteNote: "" };
+    payload = {
+      id: currentDocId,
+      isHidden: false,
+      status: "normal",
+      issue: "",
+      isSubstituted: false,
+      substituteNote: "",
+      needsAS: false,
+    };
   } else {
     const newStatus = issueValue === "normal" ? "normal" : "error";
     payload = {
@@ -1395,6 +1458,7 @@ document.getElementById("save-btn").addEventListener("click", async () => {
       issue: newStatus === "normal" ? "" : issueText,
       isSubstituted,
       substituteNote,
+      needsAS: newStatus === "error" ? needsAS : false,
     };
   }
 

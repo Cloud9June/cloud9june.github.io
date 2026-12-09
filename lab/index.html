@@ -153,6 +153,15 @@
                 <input id="substitute-note" type="text" class="text-input" placeholder="예: 모니터 - 보관함 여분품 사용 중" hidden>
             </div>
 
+            <!-- 고장 유형을 고를 때만 보이는 체크박스 — 내가 직접 고칠지, 유지보수(AS) 업체에
+                 맡길지를 구분해서 리포트에서 한눈에 볼 수 있게 한다. -->
+            <div id="as-field" class="substitute-field" hidden>
+                <label class="substitute-toggle">
+                    <input type="checkbox" id="as-checkbox">
+                    <span>🔧 AS(유지보수 업체) 신청 대상이에요</span>
+                </label>
+            </div>
+
             <div class="modal-buttons">
                 <button id="cancel-btn" class="btn btn-cancel">취소</button>
                 <button id="save-btn" class="btn btn-save">저장</button>
