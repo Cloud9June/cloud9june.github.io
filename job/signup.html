@@ -35,6 +35,14 @@ a{color:var(--accent)}
     linear-gradient(160deg, var(--top-2), var(--top));
   color:#fff; text-align:center; padding:44px 16px 120px;
 }
+.top{position:relative}
+.home-link{
+  position:absolute; top:18px; left:max(16px, calc(50% - 470px));
+  display:inline-flex; align-items:center; gap:4px; padding:6px 12px 6px 8px; border-radius:8px;
+  color:#B9C4CF; font-size:14px; text-decoration:none; transition:.15s;
+}
+.home-link:hover{color:#fff; background:rgba(255,255,255,.08)}
+.home-link:focus-visible{outline:2px solid #9FD3C5; outline-offset:2px}
 .top .brand{font-size:14px; color:#B9C4CF; letter-spacing:.02em}
 .top h1{margin:6px 0 0; font-size:36px; font-weight:700; letter-spacing:-.01em}
 
@@ -293,6 +301,10 @@ details.test pre{background:var(--top); color:#D5DEE7; padding:16px; border-radi
 <body>
 
 <header class="top">
+  <a class="home-link" id="homeLink" href="index.html">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    메인으로
+  </a>
   <div class="brand">성일 고졸자 후속모델 취업 지원 시스템</div>
   <h1>회원가입</h1>
 </header>
@@ -922,9 +934,15 @@ const DATA = {
   }
 
   $$('[data-action="prev"]').forEach(b => b.addEventListener('click', () => goTo(state.step - 1)));
-  $$('[data-action="cancel"]').forEach(b => b.addEventListener('click', () => {
-    if (state.step === 5 || confirm('가입을 취소하고 처음 화면으로 돌아갈까요?')) location.href = location.pathname;
-  }));
+  // 메인(index.html)으로 이동. 1단계 이후 작성 중이면 한 번 확인
+  const HOME = 'index.html';
+  function goHome(e) {
+    if (e) e.preventDefault();
+    const writing = state.step > 1 && state.step < 5;
+    if (!writing || confirm('작성 중인 내용은 저장되지 않아요. 가입을 그만두고 메인으로 이동할까요?')) location.href = HOME;
+  }
+  $$('[data-action="cancel"]').forEach(b => b.addEventListener('click', goHome));
+  $('#homeLink').addEventListener('click', goHome);
 
   /* ---------- STEP 1 : 약관 ---------- */
   const agrees = $$('.agree');
