@@ -1261,25 +1261,56 @@ function renderSeatGrid(lab, seatsData, totalNeeded) {
 
       const currentNum = displayCounter;
 
-      // [임시] 학생 좌석 배정 — 좌석 상태 변경 모달과는 별개로, 이 칸만 따로 눌러서
-      // 이름을 입력/수정한다. stopPropagation으로 좌석 전체 클릭(상태 변경 모달)이 같이
-      // 열리지 않게 막는다. 공사가 끝나면 이 if 블록만 지우면 된다.
-      const studentEl = document.createElement("div");
-      studentEl.className = seat.studentName ? "seat-student" : "seat-student seat-student--empty";
-      studentEl.textContent = seat.studentName ? `👤 ${seat.studentName}` : "+ 이름 입력";
-      studentEl.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (!requireCanManage()) return;
-        const input = prompt(`${currentNum}번 자리에 앉은 학생 이름을 입력하세요 (비우면 지워집니다):`, seat.studentName || "");
-        if (input === null) return; // 취소
-        setDoc(doc(db, `labs/${lab.id}/seats`, `pos_${seat.id}`), { studentName: input.trim() }, { merge: true }).catch(
-          (error) => {
-            console.error("학생 이름 저장 실패:", error);
-            alert("저장하지 못했습니다: " + error.message);
-          }
-        );
-      });
-      seatDiv.appendChild(studentEl);
+      // [임시] 학생 좌석 배정 — 좌석 상태 변경 모달과는 별개로, "학생 이름"과 "증상 메모"를
+      // 각각 바로 타이핑할 수 있는 입력창으로 따로 둔다. stopPropagation으로 좌석 전체 클릭
+      // (상태 변경 모달)이 같이 열리지 않게 막고, 포커스가 갈 때마다 권한을 확인해서 권한이
+      // 없는 사람(게스트)은 바로 블러 처리한다. 공사가 끝나면 이 if 블록 전체만 지우면 된다.
+      const extraWrap = document.createElement("div");
+      extraWrap.className = "seat-extra";
+
+      const makeExtraInput = ({ className, placeholder, field, value }) => {
+        const inputEl = document.createElement("input");
+        inputEl.type = "text";
+        inputEl.className = `seat-extra-input ${className}`;
+        inputEl.placeholder = placeholder;
+        inputEl.value = value || "";
+        inputEl.addEventListener("click", (e) => e.stopPropagation());
+        inputEl.addEventListener("focus", (e) => {
+          if (!requireCanManage()) e.target.blur();
+        });
+        inputEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") e.target.blur();
+        });
+        inputEl.addEventListener("blur", (e) => {
+          const newValue = e.target.value.trim();
+          if (newValue === (value || "")) return; // 변경 없으면 저장 생략
+          setDoc(doc(db, `labs/${lab.id}/seats`, `pos_${seat.id}`), { [field]: newValue }, { merge: true }).catch(
+            (error) => {
+              console.error(`${placeholder} 저장 실패:`, error);
+              alert("저장하지 못했습니다: " + error.message);
+            }
+          );
+        });
+        return inputEl;
+      };
+
+      extraWrap.appendChild(
+        makeExtraInput({
+          className: "seat-symptom-input",
+          placeholder: "증상 메모",
+          field: "symptomNote",
+          value: seat.symptomNote,
+        })
+      );
+      extraWrap.appendChild(
+        makeExtraInput({
+          className: "seat-student-input",
+          placeholder: "학생 이름",
+          field: "studentName",
+          value: seat.studentName,
+        })
+      );
+      seatDiv.appendChild(extraWrap);
 
       seatDiv.addEventListener("click", () => {
         if (!requireCanManage()) return;
@@ -1372,21 +1403,21 @@ document.getElementById("save-btn").addEventListener("click", async () => {
 
 // ----------------------------------------------------------
 // 🧑‍🎓 [임시] 학생 좌석 배정 — 본관 공사 기간 동안 실습실을 교실처럼 쓰는 동안만 필요한 기능.
-// 좌석 상태(정상/고장)와는 별개로 좌석 문서에 studentName 필드만 추가로 기록한다.
-// 공사가 끝나면 이 블록 + renderSeatGrid의 관련 부분 + index.html·style.css의
-// student-assign-bar / seat-student 관련 부분만 지우면 깔끔하게 제거할 수 있다.
+// 좌석 상태(정상/고장)와는 별개로 좌석 문서에 studentName(학생 이름) · symptomNote(증상 메모)
+// 두 필드만 추가로 기록한다. 공사가 끝나면 이 블록 + renderSeatGrid의 관련 부분(seat-extra) +
+// index.html·style.css의 student-assign-bar / seat-extra 관련 부분만 지우면 깔끔하게 제거할 수 있다.
 // ----------------------------------------------------------
 clearStudentNamesBtn.addEventListener("click", async () => {
   if (!requireCanManage()) return;
   if (!activeLab) return;
 
   const totalNeeded = activeLab.rows * activeLab.cols;
-  if (!confirm(`${activeLab.name}에 입력된 학생 이름을 모두 지울까요?\n(좌석 상태·사양 등 다른 정보는 그대로 유지됩니다)`)) return;
+  if (!confirm(`${activeLab.name}에 입력된 학생 이름 · 증상 메모를 모두 지울까요?\n(좌석 상태·사양 등 다른 정보는 그대로 유지됩니다)`)) return;
 
   try {
     const batch = writeBatch(db);
     for (let i = 1; i <= totalNeeded; i++) {
-      batch.set(doc(db, `labs/${activeLab.id}/seats`, `pos_${i}`), { studentName: "" }, { merge: true });
+      batch.set(doc(db, `labs/${activeLab.id}/seats`, `pos_${i}`), { studentName: "", symptomNote: "" }, { merge: true });
     }
     await batch.commit();
   } catch (error) {
