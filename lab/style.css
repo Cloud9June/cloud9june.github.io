@@ -1134,6 +1134,50 @@ select {
 .btn-save:hover { background: var(--accent-hover); }
 
 /* ==========================================================================
+   📊 실습실 현황 리포트
+   ========================================================================== */
+.report-view__header-spacer { flex: 1; }
+.report-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+}
+.report-table {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+}
+.report-table th,
+.report-table td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+.report-table thead th {
+    background: var(--bg-subtle);
+    font-weight: 700;
+    white-space: nowrap;
+}
+.report-table td:first-child,
+.report-table td:nth-child(2),
+.report-table td:nth-child(3),
+.report-table td:nth-child(4) {
+    white-space: nowrap;
+}
+.report-table td:last-child {
+    white-space: normal;
+    min-width: 240px;
+    color: var(--text-secondary);
+}
+.report-table tbody tr:last-child td { border-bottom: none; }
+.report-table tbody tr:hover { background: var(--bg-subtle); }
+.report-row--maintenance td { color: var(--text-muted); font-style: italic; }
+.report-cell--error-count { font-weight: 700; color: var(--error); }
+.report-cell--error-count.is-zero { font-weight: 400; color: var(--text-secondary); }
+
+/* ==========================================================================
    애니메이션 / 반응형
    ========================================================================== */
 @keyframes fadeIn {

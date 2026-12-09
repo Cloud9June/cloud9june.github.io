@@ -34,8 +34,15 @@ import {
 // ----------------------------------------------------------
 const dashboardView = document.getElementById("dashboard-view");
 const labView = document.getElementById("lab-view");
+const reportView = document.getElementById("report-view");
 const brandBtn = document.getElementById("brand-btn");
 const backBtn = document.getElementById("back-btn");
+const openReportBtn = document.getElementById("open-report-btn");
+const reportBackBtn = document.getElementById("report-back-btn");
+const reportRefreshBtn = document.getElementById("report-refresh-btn");
+const reportExportBtn = document.getElementById("report-export-btn");
+const reportTableBodyEl = document.getElementById("report-table-body");
+const reportUpdatedAtEl = document.getElementById("report-updated-at");
 
 const kpiRowEl = document.getElementById("kpi-row");
 const labGridEl = document.getElementById("lab-grid");
@@ -382,6 +389,10 @@ let activeProgramsData = []; // [{ id, name, addedBy }]
 // ----------------------------------------------------------
 brandBtn.addEventListener("click", goToDashboard);
 backBtn.addEventListener("click", goToDashboard);
+openReportBtn.addEventListener("click", goToReport);
+reportBackBtn.addEventListener("click", goToDashboard);
+reportRefreshBtn.addEventListener("click", loadReportData);
+reportExportBtn.addEventListener("click", exportReportToExcel);
 
 function goToDashboard() {
   clearActiveListeners();
@@ -396,11 +407,21 @@ function goToDashboard() {
   labView.classList.remove("is-guest");
   dashboardView.style.display = "block";
   labView.style.display = "none";
+  reportView.style.display = "none";
   loadDashboardData();
 }
 
 function goToLab(lab) {
   loadLab(lab);
+}
+
+function goToReport() {
+  clearActiveListeners();
+  activeLab = null;
+  dashboardView.style.display = "none";
+  labView.style.display = "none";
+  reportView.style.display = "block";
+  loadReportData();
 }
 
 // ----------------------------------------------------------
@@ -509,6 +530,139 @@ function kpiTile(label, value, extraClass = "") {
       <span class="kpi-tile__label">${label}</span>
       <span class="kpi-tile__value">${value}</span>
     </div>`;
+}
+
+// ----------------------------------------------------------
+// 📊 실습실별 현황 리포트 (한눈에 보기 + 엑셀 내보내기)
+// loadDashboardData()와 비슷하게 실습실별로 좌석을 조회하지만,
+// 대시보드 카드의 "고장 번호"만 모으는 errorList와 달리
+// 여기서는 번호별 고장 "사유"까지 비고 칸에 함께 적어야 하므로 별도 집계 로직을 둔다.
+// ----------------------------------------------------------
+let lastReportRows = []; // 엑셀 내보내기가 화면에 보이는 것과 동일한 데이터를 쓰도록 캐시해둔다.
+
+async function loadReportData() {
+  if (!reportTableBodyEl) return;
+  reportTableBodyEl.innerHTML =
+    '<tr><td colspan="5" class="loading-msg">데이터를 불러오는 중입니다... ⏳</td></tr>';
+  if (reportUpdatedAtEl) reportUpdatedAtEl.textContent = "";
+
+  const rows = await Promise.all(
+    labs.map(async (lab) => {
+      const isStructurallyEmpty = lab.rows === 0 && lab.cols === 0;
+
+      let labData = {};
+      try {
+        const labSnap = await getDoc(doc(db, "labs", lab.id));
+        labData = labSnap.exists() ? labSnap.data() : {};
+      } catch (error) {
+        console.error(`${lab.name} 정보 조회 실패:`, error);
+      }
+      const isClosed = isStructurallyEmpty || labData.closed === true;
+
+      if (isClosed) {
+        return {
+          name: lab.name,
+          maintenance: true,
+          note: labData.closedReason
+            ? `점검/공사 중 (${labData.closedReason})`
+            : "점검/공사 중",
+        };
+      }
+
+      try {
+        const snapshot = await getDocs(collection(db, `labs/${lab.id}/seats`));
+        const seatsData = [];
+        snapshot.forEach((docSnap) => seatsData.push(docSnap.data()));
+        // 좌석 그리드·대시보드와 동일하게 원래 번호(seat.id) 순으로 정렬한 뒤,
+        // 빈 자리를 건너뛰고 화면에 실제로 보이는 순번을 다시 매긴다.
+        seatsData.sort((a, b) => a.id - b.id);
+
+        let total = 0;
+        let normalCount = 0;
+        let displayCounter = 0;
+        const errorDetails = [];
+
+        seatsData.forEach((seat) => {
+          if (seat.isHidden) return; // 빈 공간은 집계에서 제외
+          displayCounter++;
+          total++;
+          if (seat.status === "normal") {
+            normalCount++;
+          } else {
+            errorDetails.push(`${displayCounter}번(${seat.issue || "사유 미상"})`);
+          }
+        });
+
+        return {
+          name: lab.name,
+          total,
+          normalCount,
+          errorCount: errorDetails.length,
+          note: errorDetails.length ? errorDetails.join(", ") : "-",
+        };
+      } catch (error) {
+        console.error(`${lab.name} 현황 로딩 실패:`, error);
+        return { name: lab.name, failed: true, note: "조회 실패" };
+      }
+    })
+  );
+
+  lastReportRows = rows;
+  renderReportTable(rows);
+  if (reportUpdatedAtEl) {
+    reportUpdatedAtEl.textContent = `업데이트: ${new Date().toLocaleString("ko-KR")}`;
+  }
+}
+
+function renderReportTable(rows) {
+  reportTableBodyEl.innerHTML = rows
+    .map((row) => {
+      if (row.maintenance || row.failed) {
+        return `
+          <tr class="report-row--maintenance">
+            <td>${escapeHtml(row.name)}</td>
+            <td>-</td>
+            <td>-</td>
+            <td>-</td>
+            <td>${escapeHtml(row.note)}</td>
+          </tr>`;
+      }
+      const errorClass = row.errorCount > 0 ? "" : "is-zero";
+      return `
+        <tr>
+          <td>${escapeHtml(row.name)}</td>
+          <td>${row.total}</td>
+          <td>${row.normalCount}</td>
+          <td class="report-cell--error-count ${errorClass}">${row.errorCount}</td>
+          <td>${escapeHtml(row.note)}</td>
+        </tr>`;
+    })
+    .join("");
+}
+
+function exportReportToExcel() {
+  if (!lastReportRows.length) return;
+  if (typeof XLSX === "undefined") {
+    alert("엑셀 내보내기 기능을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요.");
+    return;
+  }
+
+  const header = ["실습실", "총수", "정상작동", "작동안함", "비고"];
+  const body = lastReportRows.map((row) => {
+    if (row.maintenance || row.failed) {
+      return [row.name, "-", "-", "-", row.note];
+    }
+    return [row.name, row.total, row.normalCount, row.errorCount, row.note];
+  });
+
+  const sheet = XLSX.utils.aoa_to_sheet([header, ...body]);
+  sheet["!cols"] = [{ wch: 14 }, { wch: 8 }, { wch: 10 }, { wch: 10 }, { wch: 50 }];
+
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, "실습실 현황");
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(workbook, `실습실_현황_${todayStr}.xlsx`);
 }
 
 // 색상은 "B+"/"B0"/"B-" 모두 같은 B 색으로 — 맨 앞 글자만 보고 등급 색을 정한다.
