@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>급식 안내</title>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* 비디오월 프레임의 급식 카테고리 색(#34d399)과 통일 — 오늘 메뉴 = 그린 */
+            --accent: #34d399;
+            --accent-glow: rgba(52, 211, 153, 0.35);
+            --accent-ink: #04120c;
+
+            --bg: #05060a;
+            --surface: rgba(30, 41, 59, 0.55);
+            --surface-strong: rgba(30, 41, 59, 0.82);
+            --border: rgba(255, 255, 255, 0.08);
+            --text-main: #f1f5f9;
+            --text-dim: #94a3b8;
+            --text-faint: #64748b;
+            --row-font: 1.8rem; /* JS(fitRows)가 메뉴 개수에 맞춰 실제 값으로 갱신 */
+        }
+
+        /* 내일 메뉴 모드(14시 이후)는 핑크 계열로 톤만 전환 */
+        .page.is-tomorrow {
+            --accent: #ff0077;
+            --accent-glow: rgba(255, 0, 119, 0.35);
+            --accent-ink: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            width: 100%; height: 100%;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--text-main);
+            font-family: 'Noto Sans KR', sans-serif;
+        }
+
+        .page {
+            position: relative;
+            height: 100vh;
+            padding: 26px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* 은은한 앰비언트 글로우 — 오늘/내일 색에 맞춰 자연스럽게 전환 */
+        .ambient {
+            position: fixed; inset: 0; z-index: 0; pointer-events: none;
+            background: radial-gradient(ellipse 55% 55% at 14% 12%, var(--accent-glow), transparent 70%);
+            opacity: 0.6;
+            transition: background 0.6s ease;
+        }
+
+        /* 평소 보드(.board)와 5일치 한눈에 보기(.overview)가 같은 자리에
+           겹쳐 있다가, 5분마다 한 번씩 10초간 overview가 위로 떠오름 */
+        .board-slot {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* --- [빅 넘버 대시보드] ---
+           기존의 "카드 하나에 문장형 메뉴"를 완전히 버리고, 왼쪽엔 칼로리를 큰 숫자로
+           보여주는 스탯 패널, 오른쪽엔 메뉴를 개별 칩으로 나열하는 2분할 구조로 변경.
+           칼로리가 시각적 중심이 되고, 메뉴는 항목 단위 태그라 개수가 달라져도
+           자연스럽게 줄바꿈되면서 남는 공간을 채움. */
+        .board {
+            position: relative;
+            width: 100%; height: 100%;
+            display: flex;
+            gap: 0;
+            background: var(--surface-strong);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .stat {
+            flex: 0 0 32%;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 30px 30px;
+            border-right: 1px solid var(--border);
+        }
+
+        .label {
+            font-size: 0.9rem; font-weight: 800; letter-spacing: 0.12em;
+            color: var(--accent); text-transform: uppercase;
+            transition: color 0.5s ease;
+        }
+
+        .date {
+            font-size: 1.05rem; color: var(--text-dim); font-weight: 600;
+            margin-top: 6px;
+        }
+
+        .tomorrow-tag {
+            display: block;
+            color: var(--accent); font-weight: 900; margin-bottom: 4px;
+            text-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .kcal-block {
+            margin-top: 20px;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .kcal-num {
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: clamp(2.6rem, 6vw, 4.6rem);
+            color: var(--accent);
+            text-shadow: 0 0 10px var(--accent-glow), 0 0 26px var(--accent-glow);
+            line-height: 1;
+            transition: color 0.5s ease, text-shadow 0.5s ease;
+        }
+
+        .kcal-unit {
+            font-size: 1.05rem; color: var(--text-dim); font-weight: 700;
+        }
+
+        /* 알레르기 유발 식품 정보 — NEIS가 요리명 옆 괄호 숫자(코드)로 내려주는데
+           기존엔 그냥 다 지워버렸음. 코드 숫자 그대로는 학생들이 바로 알아보기
+           어려우니, ALLERGY_NAMES로 실제 식품명("대두", "밀"...)으로 바꿔서
+           요리명 옆에 작게 같이 보여줌. */
+        .legend {
+            margin-top: 14px;
+            font-size: 0.75rem;
+            color: var(--text-faint);
+        }
+
+        /* 메뉴 리스트 영역 — 남은 공간을 항상 꽉 채우고(flex:1), 세로 가운데 정렬.
+           항목 개수(=메뉴 분량)에 맞춰 JS(fitRows)가 --row-font를 자동 조절해서,
+           메뉴가 적으면 글자가 커져서 공간을 채우고 많으면 작아지면서도 넘치지 않음. */
+        .menu-wrap {
+            flex: 1;
+            min-width: 0;
+            padding: 22px 34px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .row {
+            position: relative;
+            font-size: var(--row-font); /* idx/name/allergy가 모두 이 값 기준 em으로 함께 스케일됨 */
+            display: flex;
+            align-items: baseline;
+            gap: 18px;
+            padding: 0.3em 0;
+        }
+
+        .row + .row::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border), transparent 75%);
+        }
+
+        .idx {
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: 0.55em;
+            color: var(--accent);
+            text-shadow: 0 0 8px var(--accent-glow);
+            width: 1.6em;
+            flex-shrink: 0;
+            transition: color 0.5s ease;
+        }
+
+        .name {
+            font-family: 'Black Han Sans', sans-serif;
+            color: #fff;
+            word-break: keep-all;
+        }
+
+        .allergy {
+            font-family: 'Noto Sans KR', sans-serif;
+            font-size: 0.4em;
+            font-weight: 600;
+            color: var(--text-dim);
+            margin-left: 0.5em;
+            transition: color 0.5s ease;
+        }
+
+        .row.msg {
+            font-family: 'Noto Sans KR', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            padding: 0;
+        }
+        .row.msg::before { display: none; }
+
+        /* 급식시간 — 원래 하단 info-bar(TIME 알약)에 있던 정보를 위쪽 스탯 패널로 이동.
+           빌보드 패널에 이미 실시간 시계가 있어 food.html에서 시계는 빼고,
+           날짜 아래에 작은 텍스트로만 급식시간을 남겨둠. */
+        .meal-time {
+            margin-top: 4px;
+            font-size: 0.8rem;
+            color: var(--text-faint);
+            font-weight: 600;
+        }
+
+        .fade-in { animation: fadeIn 0.8s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* ====================================================================
+           5일치(평일 기준) 한눈에 보기 — .board와 같은 자리에 겹쳐두고
+           평소엔 투명+클릭무시 상태로 숨겨뒀다가, 주기적으로 잠깐 떠오름
+           ==================================================================== */
+        .overview {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 24px 30px;
+            background: var(--surface-strong);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+        .overview.show {
+            opacity: 1;
+        }
+
+        .ov-header {
+            flex-shrink: 0;
+            text-align: center;
+        }
+        .ov-title {
+            font-family: 'Black Han Sans', sans-serif;
+            /* 칸(비디오월 슬롯) 크기에 비례해서 커지고 작아지도록 vmin 기준으로 clamp —
+               고정 rem이면 칸이 커져도 글자는 그대로라 반응형이 아니게 됨 */
+            font-size: clamp(0.9rem, 2.6vmin, 1.7rem);
+            color: var(--accent);
+            letter-spacing: 0.04em;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .ov-grid {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        .ov-day {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            min-width: 0;
+            border-right: 1px solid var(--border);
+            padding: 10px 14px 0;
+        }
+        .ov-day:last-child { border-right: none; }
+
+        .ov-day-head {
+            flex-shrink: 0;
+        }
+
+        /* --- 좁고 세로로 긴 패널(비디오월 슬롯이 세로형일 때)을 위한 대체 레이아웃 ---
+           JS(layoutOverview)가 렌더링 후 .ov-grid의 실제 가로/세로 비율을 측정해서
+           너무 좁으면 5칼럼 그리드 대신 "하루 = 한 줄" 가로 리스트로 전환.
+           5칼럼으로 욱여넣으면 "금요일"도 줄바꿈될 만큼 비좁아지는 문제를 방지. */
+        .ov-grid.stacked {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .ov-grid.stacked .ov-day {
+            flex: 1;
+            flex-direction: row;
+            align-items: center;
+            gap: 14px;
+            min-height: 0;
+            overflow: hidden;
+            border-right: none;
+            border-bottom: 1px solid var(--border);
+            padding: 4px 6px;
+        }
+        .ov-grid.stacked .ov-day:last-child { border-bottom: none; }
+        .ov-grid.stacked .ov-day-head {
+            flex: 0 0 auto;
+            width: 4.6em;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+        }
+        .ov-grid.stacked .ov-today-badge {
+            position: static;
+            transform: none;
+            margin-bottom: 2px;
+        }
+        .ov-grid.stacked .ov-kcal {
+            margin-top: 0;
+            font-size: 0.8em;
+            white-space: nowrap;
+        }
+        .ov-grid.stacked .ov-menu {
+            flex: 1;
+            align-self: stretch;
+            height: 100%;
+            min-width: 0;
+            margin-top: 0;
+            flex-direction: row;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+            align-content: center;
+            gap: 0.5em 1.3em;
+        }
+        .ov-grid.stacked .ov-dish {
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .ov-today-badge {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #34d399;
+            color: #04120c;
+            font-size: clamp(0.55rem, 1.3vmin, 0.85rem);
+            font-weight: 800;
+            padding: 2px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .ov-dow {
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: clamp(0.85rem, 2.2vmin, 1.5rem);
+            color: #fff;
+            text-align: center;
+        }
+        .ov-day.is-today .ov-dow {
+            color: #34d399;
+            text-shadow: 0 0 8px rgba(52, 211, 153, 0.5);
+        }
+
+        .ov-date {
+            font-size: clamp(0.6rem, 1.4vmin, 1rem);
+            color: var(--text-dim);
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        .ov-kcal {
+            font-family: 'Black Han Sans', sans-serif;
+            font-size: clamp(0.95rem, 2.4vmin, 1.65rem);
+            color: #34d399;
+            text-align: center;
+            margin-top: 10px;
+            flex-shrink: 0;
+        }
+
+        .ov-menu {
+            flex: 1;
+            min-height: 0;
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            /* 메뉴 하나(이름+알레르기)가 끝나고 다음 메뉴 시작 전에 확실히 한 줄 띄워 보이도록
+               고정 px가 아니라 글자 크기에 비례하는 em 간격 사용 — 글자가 커지면 간격도 같이 커짐 */
+            gap: 0.85em;
+            overflow: hidden;
+            font-size: clamp(0.7rem, 2.5vmin, 1.6rem); /* JS(fitOverviewMenu)가 칸 크기 기준으로 시작해 넘치면 축소 */
+        }
+        .ov-dish {
+            text-align: center;
+            color: #e2e8f0;
+            line-height: 1.3;
+            word-break: keep-all;
+        }
+        .ov-dish .ov-allergy {
+            display: block;
+            font-size: 0.7em;
+            color: var(--text-faint);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page fade-in" id="page">
+        <div class="ambient"></div>
+
+        <div class="board-slot">
+            <div class="board">
+                <div class="stat">
+                    <div class="label" id="label">TODAY'S LUNCH MENU</div>
+                    <div id="date" class="date">데이터 로딩 중...</div>
+                    <div class="meal-time">급식시간 12:50 - 13:50</div>
+                    <div class="kcal-block">
+                        <span class="kcal-num" id="calorie">-</span>
+                        <span class="kcal-unit">Kcal</span>
+                    </div>
+                    <div class="legend">메뉴 옆 알레르기 유발 식품 표시</div>
+                </div>
+                <div id="menu-wrap" class="menu-wrap">
+                    <div class="row msg">잠시만 기다려주세요.</div>
+                </div>
+            </div>
+
+            <div class="overview" id="overview">
+                <div class="ov-header"><span class="ov-title">이번 주 급식 한눈에 보기</span></div>
+                <div class="ov-grid" id="ovGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- JavaScript 시작 ---
+        const officeCode = "J10";
+        const schoolCode = "7530167";
+        const key = "bdcd0ca692e6441a8522db4496c56216";
+
+        // ========================================================================
+        // [테스트용] 아래 두 값만 바꿔보면서 실제 시간을 기다리지 않고 동작을 확인할 수 있음.
+        // 실제 운영(비디오월에 올릴 때)에는 반드시 원래 값으로 되돌려 둘 것!
+        // ========================================================================
+
+        // 1) 오늘/내일 메뉴 전환(오후 2시 기준), 5일치 날짜 계산이 "진짜 지금"이 아니라
+        //    이 값을 현재 시각처럼 사용하게 됨. null이면 평소처럼 실제 시각을 씀.
+        //    형식: 'YYYY-MM-DDTHH:mm:ss'
+        //    예) 오후 2시가 지난 상황을 보고 싶다  -> '2026-12-11T14:05:00'
+        //    예) 5일치에 토요일이 끼는 상황을 보고 싶다 -> '2026-12-12T09:00:00' (토요일로 테스트)
+        const DEBUG_NOW = null; // 예: '2026-12-11T14:05:00'
+
+        // 2) 5일치 한눈에 보기 주기 — 실제로는 5분마다 10초간 뜨지만,
+        //    테스트할 땐 아래처럼 짧게 바꿔두면 금방 확인 가능.
+        //    예) 10초마다 5초간 뜨게 하고 싶다 -> 10 * 1000 / 5 * 1000
+        const OVERVIEW_INTERVAL_MS = 5 * 60 * 1000; // 테스트: 10 * 1000
+        const OVERVIEW_SHOW_MS = 10 * 1000;          // 테스트: 5 * 1000
+
+        // 실제 Date 대신 이 함수를 통해서만 "지금"을 가져오게 해서,
+        // DEBUG_NOW 하나만 바꾸면 오늘/내일 전환과 5일치 계산에 동시에 반영되게 함.
+        function getNow() {
+            return DEBUG_NOW ? new Date(DEBUG_NOW) : new Date();
+        }
+
+        // NEIS 알레르기 유발 식품 번호(1~19) → 이름. 나이스 급식식단정보 API 문서 기준.
+        const ALLERGY_NAMES = {
+            1: '난류', 2: '우유', 3: '메밀', 4: '땅콩', 5: '대두', 6: '밀',
+            7: '고등어', 8: '게', 9: '새우', 10: '돼지고기', 11: '복숭아',
+            12: '토마토', 13: '아황산류', 14: '호두', 15: '닭고기', 16: '쇠고기',
+            17: '오징어', 18: '조개류', 19: '잣'
+        };
+
+        // 항목 개수(=메뉴 분량)에 맞춰 --row-font를 자동으로 맞추는 함수.
+        // .menu-wrap(고정 크기 영역)을 벗어나지 않는 선에서 가장 큰 글자 크기를 찾는다 —
+        // 메뉴가 적으면 커져서 공간을 채우고, 많으면 줄어들어서 넘치지 않는다.
+        function fitRows() {
+            const wrap = document.getElementById('menu-wrap');
+            if (!wrap) return;
+
+            const maxPx = 34;
+            const minPx = 14;
+            let fontSize = maxPx;
+            wrap.style.setProperty('--row-font', fontSize + 'px');
+
+            while (fontSize > minPx && wrap.scrollHeight > wrap.clientHeight) {
+                fontSize -= 1;
+                wrap.style.setProperty('--row-font', fontSize + 'px');
+            }
+        }
+
+        // fitRows()와 같은 원리를, 5일치 overview의 칼럼 하나(.ov-menu)에 대해
+        // 개별적으로 적용. 요일마다 메뉴 개수가 다르므로 칼럼별로 따로 맞춰야 함.
+        //
+        // 시작 크기를 고정 px가 아니라 CSS의 clamp(...vmin...) 값에서 읽어오기 때문에,
+        // 칸(비디오월 슬롯)이 크면 큰 값에서, 작으면 작은 값에서 시작 — 즉 글씨가 칸 크기에
+        // 비례해서 커짐. 다만 그 날 메뉴가 유난히 많아서 칸을 넘치면, 거기서부터 줄여가며
+        // 다 들어갈 때까지(또는 최소 크기에 닿을 때까지) 맞춤.
+        function fitOverviewMenu(el) {
+            el.style.fontSize = ''; // 이전에 줄여놨던 값 초기화 → CSS 기본값(clamp)부터 다시 측정
+            const baseSize = parseFloat(getComputedStyle(el).fontSize);
+            const minPx = Math.max(8, baseSize * 0.55);
+            let size = baseSize;
+            while (size > minPx && el.scrollHeight > el.clientHeight) {
+                size -= 1;
+                el.style.fontSize = size + 'px';
+            }
+        }
+
+        // NEIS DDISH_NM은 "요리명 (알레르기번호.번호...)" 형태로 내려옴.
+        // 요리명과 알레르기 번호를 분리해서, 번호는 버리지 않고 이름 옆에 작게 표시.
+        function parseDish(line) {
+            const codes = new Set();
+            (line.match(/\(([\d.\s]+)\)/g) || []).forEach(group => {
+                group.replace(/[()]/g, '').split('.').forEach(n => {
+                    n = n.trim();
+                    if (n) codes.add(n);
+                });
+            });
+            const name = line
+                .replace(/\([\d.\s]+\)/g, '')
+                .replace(/\*/g, '')
+                .trim();
+            return { name, codes: [...codes].sort((a, b) => a - b) };
+        }
+
+        function ymd(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}${m}${d}`;
+        }
+
+        // 특정 날짜(yyyymmdd) 하루치 급식을 NEIS에서 가져와 { dishes, kcal }로 반환.
+        // 급식 정보가 없는 날(주말 등)은 dishes: [] 로 옴 — 호출부에서 빈 상태를 처리.
+        async function fetchMealForYmd(yyyymmdd) {
+            const url = `https://open.neis.go.kr/hub/mealServiceDietInfo?KEY=${key}&Type=json&ATPT_OFCDC_SC_CODE=${officeCode}&SD_SCHUL_CODE=${schoolCode}&MLSV_YMD=${yyyymmdd}`;
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                if (data.mealServiceDietInfo) {
+                    const row = data.mealServiceDietInfo[1].row[0];
+                    const dishes = row.DDISH_NM
+                        .split('<br/>')
+                        .map(parseDish)
+                        .filter(d => d.name);
+                    // CAL_INFO엔 NEIS가 이미 "Kcal" 단위를 포함해서 내려줌(예: "783.0 Kcal")
+                    const kcal = row.CAL_INFO.replace(/kcal/i, '').trim();
+                    return { dishes, kcal };
+                }
+                return { dishes: [], kcal: null };
+            } catch (error) {
+                console.error(error);
+                return { dishes: [], kcal: null, error: true };
+            }
+        }
+
+        async function getMeal() {
+            const now = getNow();
+            const isTomorrowMode = now.getHours() >= 14;
+
+            if (isTomorrowMode) {
+                now.setDate(now.getDate() + 1);
+            }
+
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+
+            const pageElement = document.getElementById('page');
+            const dateElement = document.getElementById('date');
+            const labelElement = document.getElementById('label');
+            const calorieElement = document.getElementById('calorie');
+            const menuWrapElement = document.getElementById('menu-wrap');
+
+            // --- 오늘/내일 테마 전환: 클래스 하나만 토글하면 CSS 변수로 색이 전부 따라감 ---
+            pageElement.classList.toggle('is-tomorrow', isTomorrowMode);
+
+            if (isTomorrowMode) {
+                labelElement.innerText = "TOMORROW'S LUNCH MENU";
+                dateElement.innerHTML = `<span class="tomorrow-tag">내일 뭐 먹지? 😋</span>${year}년 ${month}월 ${day}일`;
+            } else {
+                labelElement.innerText = "TODAY'S LUNCH MENU";
+                dateElement.innerText = `${year}년 ${month}월 ${day}일`;
+            }
+
+            const { dishes, kcal, error } = await fetchMealForYmd(ymd(now));
+
+            if (error) {
+                menuWrapElement.innerHTML = `<div class="row msg">데이터 로딩 실패</div>`;
+                calorieElement.innerText = '-';
+            } else if (dishes.length) {
+                menuWrapElement.innerHTML = dishes.map((d, i) => {
+                    const names = d.codes.map(c => ALLERGY_NAMES[c] || c).join(' · ');
+                    return `
+                    <div class="row">
+                        <span class="idx">${String(i + 1).padStart(2, '0')}</span>
+                        <span class="name">${d.name}${names ? `<span class="allergy">${names}</span>` : ''}</span>
+                    </div>`;
+                }).join('');
+                calorieElement.innerText = kcal;
+            } else {
+                const msg = isTomorrowMode ? "내일은 식단 정보가 없습니다. 🍱" : "오늘은 식단 정보가 없습니다. 🍱";
+                menuWrapElement.innerHTML = `<div class="row msg">${msg}</div>`;
+                calorieElement.innerText = '-';
+            }
+
+            // 행이 실제로 그려진 뒤 크기를 기준으로 맞춰야 하므로 다음 프레임에 실행
+            requestAnimationFrame(fitRows);
+        }
+
+        // ====================================================================
+        // 5일치(평일만) 한눈에 보기
+        // (OVERVIEW_INTERVAL_MS / OVERVIEW_SHOW_MS는 위쪽 [테스트용] 블록에서 선언)
+        // ====================================================================
+        const DOW_KR = ['일', '월', '화', '수', '목', '금', '토'];
+
+        // 오늘부터 시작해서 주말(토/일)은 건너뛰고 평일만 5개 날짜를 모음
+        function weekdayDates(count) {
+            const dates = [];
+            const cursor = getNow();
+            while (dates.length < count) {
+                const dow = cursor.getDay();
+                if (dow !== 0 && dow !== 6) dates.push(new Date(cursor));
+                cursor.setDate(cursor.getDate() + 1);
+            }
+            return dates;
+        }
+
+        async function buildOverviewData() {
+            const todayYmd = ymd(getNow());
+            const dates = weekdayDates(5);
+            return Promise.all(dates.map(async d => {
+                const yyyymmdd = ymd(d);
+                const meal = await fetchMealForYmd(yyyymmdd);
+                return {
+                    dow: DOW_KR[d.getDay()],
+                    label: `${d.getMonth() + 1}/${d.getDate()}`,
+                    isToday: yyyymmdd === todayYmd,
+                    ...meal
+                };
+            }));
+        }
+
+        function renderOverview(days) {
+            const grid = document.getElementById('ovGrid');
+            grid.innerHTML = days.map(day => {
+                const dishHtml = day.dishes.length
+                    ? day.dishes.map(d => {
+                        const names = d.codes.map(c => ALLERGY_NAMES[c] || c).join('·');
+                        return `<div class="ov-dish">${d.name}${names ? `<span class="ov-allergy">${names}</span>` : ''}</div>`;
+                    }).join('')
+                    : `<div class="ov-dish" style="color:var(--text-faint)">급식 정보 없음</div>`;
+
+                return `
+                    <div class="ov-day${day.isToday ? ' is-today' : ''}">
+                        <div class="ov-day-head">
+                            ${day.isToday ? '<span class="ov-today-badge">오늘</span>' : ''}
+                            <div class="ov-dow">${day.dow}요일</div>
+                            <div class="ov-date">${day.label}</div>
+                        </div>
+                        <div class="ov-kcal">${day.kcal ? day.kcal + ' Kcal' : '-'}</div>
+                        <div class="ov-menu">${dishHtml}</div>
+                    </div>
+                `;
+            }).join('');
+
+            // 비디오월 슬롯이 세로로 길고 좁으면 5칼럼 그리드 대신 "하루 = 한 줄" 리스트로 전환.
+            // (컬럼당 폭이 "850.5 Kcal" 같은 글자를 줄바꿈 없이 담기 어려울 정도로 좁을 때 기준)
+            const colWidth = grid.clientWidth / days.length;
+            grid.classList.toggle('stacked', colWidth < 130);
+
+            requestAnimationFrame(() => {
+                document.querySelectorAll('.ov-menu').forEach(fitOverviewMenu);
+            });
+        }
+
+        async function runOverviewCycle() {
+            try {
+                const days = await buildOverviewData();
+                renderOverview(days);
+                const overviewEl = document.getElementById('overview');
+                overviewEl.classList.add('show');
+                setTimeout(() => overviewEl.classList.remove('show'), OVERVIEW_SHOW_MS);
+            } catch (error) {
+                console.error('overview failed', error);
+            }
+        }
+
+        // 패널 크기가 바뀌거나(비디오월 슬롯 리사이즈) 폰트가 늦게 로드돼도 다시 맞춤
+        window.addEventListener('resize', fitRows);
+        window.addEventListener('load', fitRows);
+
+        // 실행
+        getMeal();
+        setInterval(getMeal, 1800000);
+
+        // 5분마다 10초씩 5일치 보기 — 페이지를 막 열었을 때 바로 뜨지 않고,
+        // 첫 주기(5분) 이후부터 시작됨
+        setInterval(runOverviewCycle, OVERVIEW_INTERVAL_MS);
+    </script>
+</body>
+</html>
