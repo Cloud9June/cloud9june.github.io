@@ -182,10 +182,14 @@
         font-size: 0.75em;
     }
 
-    /* 실제 포스터 이미지 — 비율 왜곡 없이(object-fit: contain) 패널 안에 꽉 차게 */
+    /* 실제 포스터 이미지 — 비율 왜곡 없이(object-fit: contain) 패널 안에 꽉 차게.
+       width/height를 명확한 박스로 지정해야 object-fit: contain이 그 박스 기준으로
+       "작으면 키우고 크면 줄이고"를 다 해줌. max-width/max-height만 쓰면 원본 해상도가
+       작은 이미지는 확대되지 않고 원본 크기 그대로 작게 나와버림(실제로 1번 포스터가
+       작게 보였던 원인) — 그래서 width/height를 직접 지정하는 방식으로 변경. */
     .poster-img {
-        max-width: 92%;
-        max-height: 94%;
+        width: 92%;
+        height: 94%;
         object-fit: contain;
         border-radius: 0.8vmin;
         box-shadow: 0 1vmin 3vmin rgba(0,0,0,0.15);
