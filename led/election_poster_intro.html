@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>학생회장 선거 후보 포스터</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+        width: 100%; height: 100%;
+        overflow: hidden;
+        background: #fffaf3;
+        font-family: 'Noto Sans KR', sans-serif;
+    }
+
+    /* 미리보기용으로 두 후보 패널을 나란히 둔 화면.
+       실제 비디오월에서는 이 .panel 하나씩이 각각 1/4 폭 iframe이 됨. */
+    .wall {
+        width: 100vw; height: 100vh;
+        display: flex;
+    }
+
+    /* 포스터가 밝은 느낌이라 배경도 어두운 네온톤 대신 파스텔 톤의 밝은 배경으로 */
+    .panel {
+        position: relative;
+        flex: 1;
+        height: 100%;
+        overflow: hidden;
+        background:
+            radial-gradient(ellipse 70% 60% at 50% 15%, var(--glow), transparent 65%),
+            var(--bg-grad);
+        border-right: 1px solid rgba(0,0,0,0.06);
+    }
+    .panel:last-child { border-right: none; }
+
+    /* 빨강/파랑은 국내 정당색과 겹쳐 보일 수 있어 제외하고, 주황 계열 vs 청록 계열로 구분.
+       --accent: 큰 숫자 등 포인트로 쓰는 선명한 색 / --accent-deep: 밝은 배경에서도 잘 읽히는 진한 색 */
+    .panel.c1 {
+        --accent: #f59e0b;
+        --accent-deep: #b45309;
+        --glow: rgba(245, 158, 11, 0.16);
+        --bg-grad: linear-gradient(165deg, #fff7ec 0%, #fffaf3 55%, #fff1dc 100%);
+    }
+    .panel.c2 {
+        --accent: #14b8a6;
+        --accent-deep: #0f766e;
+        --glow: rgba(20, 184, 166, 0.16);
+        --bg-grad: linear-gradient(165deg, #eafffb 0%, #f3fffd 55%, #e3fff8 100%);
+    }
+
+    /* ---------- 1) 하늘에서 떨어지는 인트로 텍스트 ---------- */
+    .intro {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.2vmin;
+        z-index: 3;
+    }
+
+    .intro-line {
+        font-family: 'Black Han Sans', sans-serif;
+        font-size: clamp(1.6rem, 6vmin, 3.2rem);
+        color: #2b2420;
+        letter-spacing: 0.02em;
+        text-shadow: 0 0.5vmin 1.2vmin rgba(0,0,0,0.12);
+        opacity: 0;
+        transform: translateY(-140%);
+        /* 떨어지다가 바닥을 살짝 튕기는 느낌의 overshoot 이징 */
+        transition: transform 0.75s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
+    }
+    .intro-line.drop-in {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    .intro-line:nth-child(3) { color: var(--accent-deep); }
+
+    /* 텍스트가 "무너지는" 단계 — 아래로 더 떨어지며 살짝 기울고 흐려짐.
+       줄마다 기울기를 다르게 줘서 가지런히 사라지지 않고 와르르 무너지는 느낌 */
+    .intro-line.collapse {
+        opacity: 0;
+        transition: transform 0.55s cubic-bezier(0.55, 0, 0.85, 0.35), opacity 0.5s ease;
+    }
+    .intro-line:nth-child(1).collapse { transform: translateY(70%) rotate(-7deg) scale(0.85); }
+    .intro-line:nth-child(2).collapse { transform: translateY(85%) rotate(5deg) scale(0.85); transition-delay: 0.05s; }
+    .intro-line:nth-child(3).collapse { transform: translateY(100%) rotate(-4deg) scale(0.85); transition-delay: 0.1s; }
+
+    /* ---------- 2) 임팩트 플래시 (숫자 등장 순간 한 번 번쩍) ----------
+       밝은 파스텔 배경에서는 흰색 플래시가 거의 안 보이기 때문에,
+       후보 포인트 컬러 자체가 확 터지는 느낌으로 번쩍이게 함 */
+    .flash {
+        position: absolute;
+        inset: 0;
+        background: var(--accent);
+        opacity: 0;
+        z-index: 4;
+        pointer-events: none;
+    }
+    .flash.hit {
+        animation: flashPulse 0.4s ease-out;
+    }
+    @keyframes flashPulse {
+        0%   { opacity: 0; }
+        12%  { opacity: 0.5; }
+        100% { opacity: 0; }
+    }
+
+    /* ---------- 3) 엄청 크게 나오는 후보 번호 ---------- */
+    .big-number {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+        pointer-events: none;
+    }
+    .big-number span {
+        font-family: 'Black Han Sans', sans-serif;
+        font-size: clamp(5rem, 34vmin, 16rem);
+        color: var(--accent);
+        line-height: 1;
+        /* 네온 글로우 대신, 밝은 배경에서 또렷이 보이도록 흰색 헤일로 + 옅은 그림자로 테두리를 잡아줌 */
+        text-shadow:
+            0 0 1.4vmin rgba(255,255,255,0.9),
+            0 0 3vmin rgba(255,255,255,0.6),
+            0 0.5vmin 1.6vmin rgba(0,0,0,0.12);
+        opacity: 0;
+        transform: scale(0.15);
+        transition: transform 0.6s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.35s ease;
+    }
+    .big-number span.show {
+        opacity: 1;
+        transform: scale(1);
+    }
+    .big-number span.hide {
+        opacity: 0;
+        transform: scale(1.25);
+        transition: transform 0.5s ease, opacity 0.5s ease;
+    }
+
+    /* ---------- 4) 포스터(현재는 자리표시자) ---------- */
+    .poster-slot {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.7s ease;
+    }
+    .poster-slot.show { opacity: 1; }
+
+    .poster-placeholder {
+        width: 86%;
+        height: 92%;
+        border: 0.2vmin dashed rgba(0,0,0,0.18);
+        border-radius: 1.2vmin;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1vmin;
+        color: rgba(43,36,32,0.5);
+        text-align: center;
+        font-weight: 700;
+        font-size: clamp(0.8rem, 2.2vmin, 1.1rem);
+    }
+    .poster-placeholder .num {
+        font-family: 'Black Han Sans', sans-serif;
+        font-size: clamp(2rem, 7vmin, 3.5rem);
+        color: var(--accent-deep);
+    }
+    .poster-placeholder small {
+        color: rgba(43,36,32,0.38);
+        font-weight: 500;
+        font-size: 0.75em;
+    }
+
+    /* 실제 포스터 이미지 — 비율 왜곡 없이(object-fit: contain) 패널 안에 꽉 차게 */
+    .poster-img {
+        max-width: 92%;
+        max-height: 94%;
+        object-fit: contain;
+        border-radius: 0.8vmin;
+        box-shadow: 0 1vmin 3vmin rgba(0,0,0,0.15);
+    }
+
+    /* 평소(대기) 상태에서 포스터에 은은하게 주는 숨쉬기 + (자리표시자일 땐) 테두리 글로우 */
+    .poster-slot.idle .poster-placeholder {
+        animation: breathe 4.5s ease-in-out infinite;
+    }
+    .poster-slot.idle .poster-img {
+        animation: breatheImg 4.5s ease-in-out infinite;
+    }
+    @keyframes breathe {
+        0%, 100% { transform: scale(1); border-color: rgba(0,0,0,0.18); }
+        50%      { transform: scale(1.012); border-color: var(--accent-deep); }
+    }
+    @keyframes breatheImg {
+        0%, 100% { transform: scale(1); }
+        50%      { transform: scale(1.012); }
+    }
+</style>
+</head>
+<body>
+    <div class="wall">
+        <div class="panel c1" id="panel1">
+            <div class="flash" id="flash1"></div>
+            <div class="intro" id="intro1">
+                <div class="intro-line">성일정보고</div>
+                <div class="intro-line">학생회장</div>
+                <div class="intro-line">후보</div>
+            </div>
+            <div class="big-number" id="bignum1"><span>1</span></div>
+            <div class="poster-slot" id="poster1">
+                <img class="poster-img" src="eventImg/no1.jpg" alt="학생회장 후보 1번 포스터"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="poster-placeholder" style="display:none;">
+                    <div class="num">1</div>
+                    포스터 이미지를 불러올 수 없습니다
+                    <small>(eventImg/no1.jpg 경로를 확인해주세요)</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel c2" id="panel2">
+            <div class="flash" id="flash2"></div>
+            <div class="intro" id="intro2">
+                <div class="intro-line">성일정보고</div>
+                <div class="intro-line">학생회장</div>
+                <div class="intro-line">후보</div>
+            </div>
+            <div class="big-number" id="bignum2"><span>2</span></div>
+            <div class="poster-slot" id="poster2">
+                <img class="poster-img" src="eventImg/no2.jpg" alt="학생회장 후보 2번 포스터"
+                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                <div class="poster-placeholder" style="display:none;">
+                    <div class="num">2</div>
+                    포스터 이미지를 불러올 수 없습니다
+                    <small>(eventImg/no2.jpg 경로를 확인해주세요)</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 두 후보 패널에 완전히 동일한 타이밍으로 재생 — 공정성을 위해
+        // 어느 한쪽도 먼저/더 길게 강조되지 않도록 함.
+        function runIntro(panelId) {
+            const panel = document.getElementById(panelId);
+            const intro = panel.querySelector('.intro');
+            const lines = intro.querySelectorAll('.intro-line');
+            const flash = panel.querySelector('.flash');
+            const bignum = panel.querySelector('.big-number span');
+            const poster = panel.querySelector('.poster-slot');
+
+            // 초기화 (반복 재생을 위해)
+            lines.forEach(l => { l.classList.remove('collapse', 'drop-in'); });
+            bignum.classList.remove('show', 'hide');
+            poster.classList.remove('show', 'idle');
+            flash.classList.remove('hit');
+
+            // 1) 하늘에서 떨어지며 등장 (줄마다 살짝 시차)
+            lines.forEach((l, i) => {
+                setTimeout(() => l.classList.add('drop-in'), 120 + i * 150);
+            });
+
+            // 2) 잠시 멈춰서 읽을 시간을 준 다음 "무너짐" 시작
+            setTimeout(() => {
+                lines.forEach(l => l.classList.add('collapse'));
+            }, 1700);
+
+            // 3) 무너짐과 거의 동시에 번쩍! + 번호 임팩트 등장
+            setTimeout(() => {
+                flash.classList.add('hit');
+                bignum.classList.add('show');
+            }, 1850);
+
+            // 4) 번호를 한동안 크게 보여준 뒤
+            setTimeout(() => {
+                bignum.classList.add('hide');
+            }, 3650);
+
+            // 5) 번호가 빠지면서 포스터(현재는 자리표시자)가 자연스럽게 페이드인
+            setTimeout(() => {
+                poster.classList.add('show');
+                poster.classList.add('idle');
+            }, 4000);
+        }
+
+        function playBoth() {
+            runIntro('panel1');
+            runIntro('panel2');
+        }
+
+        // 처음 로드되자마자 한 번 재생
+        playBoth();
+
+        // 그 후로는 평소엔 포스터만 조용히 떠 있다가,
+        // 일정 주기(기본 4분)마다 다시 한 번 "짠!" 하고 인트로를 재생해서
+        // 지나가던 학생들의 시선을 다시 끌어줌.
+        const REPLAY_INTERVAL_MS = 4 * 60 * 1000; // 테스트: 15 * 1000 정도로 줄여서 확인
+        setInterval(playBoth, REPLAY_INTERVAL_MS);
+    </script>
+</body>
+</html>

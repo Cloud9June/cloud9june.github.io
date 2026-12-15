@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>비디오월 분할 레이아웃</title>
+    <link rel="stylesheet" href="newStyle6.css">
+</head>
+<body>
+    <div class="container">
+
+        <div class="item election-area" data-accent="election">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <iframe src="election_poster_intro.html" frameborder="0"></iframe>
+        </div>
+
+        <!-- 선거 끝나면 아래 주석을 풀고 위의 election-area div를 지우면 원래대로 복구됩니다.
+             (merged-area/slide-area3/meal/d-day 4칸을 election-area 한 칸으로 합쳤던 것) -->
+        <!--
+        <div class="item merged-area" data-accent="core">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <iframe src="https://script.google.com/macros/s/AKfycbxbl77EdIwvi2UlHv_xqPiQFFk_hE4qyhVH_L5ah4Qw4Y2pQaKc3wel-YppMdRhglQJ/exec" frameborder="0"></iframe>
+        </div>
+
+        <div class="item slide-area3" data-accent="slide3">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <iframe src="food6.html" frameborder="0"></iframe>
+        </div>
+
+        <div class="item meal" data-accent="dday">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <iframe src="https://script.google.com/macros/s/AKfycbx_f2UEOFiQKh2oLoyU4J97MMXRegvNzv0p1Ty6MlCJXYlfguhM6Tf-_ZcwchgJVV2x/exec" frameborder="0"></iframe>
+        </div>
+
+        <div class="item d-day" data-accent="meal">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <iframe src="https://script.google.com/a/macros/sungil-i.kr/s/AKfycbwOTFRqYed-I7ERi8n2YZWv6jTv8GKtoXpORnbD_kQjkzc29FBsJG30HlreXre1jbB8/exec" frameborder="0"></iframe>
+        </div>
+        -->
+
+        <div class="item calendar-area" data-accent="calendar">
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+            <div class="calendar-split">
+                <iframe class="billboard-frame" src="billboard3_food.html" frameborder="0"></iframe>
+                <iframe
+                    class="calendar-main"
+                    src="https://script.google.com/macros/s/AKfycbwcJ_MQiNA7Xtk1zPMWyjboYSLm9sLBbXYW0So_TLohotvLjKXeRJRgKo-0B-BqvlIT/exec"
+                    frameborder="0"
+                ></iframe>
+            </div>
+        </div>
+
+    </div>
+</body>
+</html>
