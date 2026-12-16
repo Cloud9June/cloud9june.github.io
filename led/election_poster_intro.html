@@ -161,13 +161,13 @@
 
     .bounty-card {
         position: absolute;
-        width: min(100%, 340px);
-        padding: 18px clamp(12px, 5vw, 22px) 14px;
+        width: min(100%, 620px);
+        padding: 24px clamp(20px, 4.2vmin, 40px) 20px;
         background: radial-gradient(circle, #f3e4c6 55%, #d6be92 100%);
-        border: 1px solid #b59b6d;
+        border: 2px solid #b59b6d;
         box-shadow:
-            0 12px 28px rgba(0, 0, 0, 0.6),
-            inset 0 0 40px rgba(139, 105, 53, 0.25);
+            0 18px 42px rgba(0, 0, 0, 0.6),
+            inset 0 0 60px rgba(139, 105, 53, 0.25);
         text-align: center;
         color: #2c1e16;
         font-family: 'Cinzel', 'Noto Serif KR', serif;
@@ -187,8 +187,8 @@
     }
 
     .wanted-title {
-        margin: 0 0 12px;
-        font-size: clamp(36px, 13vw, 52px);
+        margin: 0 0 14px;
+        font-size: clamp(44px, 8.6vmin, 90px);
         font-weight: 900;
         letter-spacing: 2px;
         line-height: 1;
@@ -199,10 +199,10 @@
        후보2(가로형 사진)는 위아래 여백이 생기지만 얼굴이 잘리지 않음 */
     .photo-box {
         width: 100%;
-        max-width: 240px;
+        max-width: 370px;
         aspect-ratio: 4 / 5;
-        margin: 0 auto 10px;
-        border: 3px solid #3a281d;
+        margin: 0 auto 14px;
+        border: 4px solid #3a281d;
         background-color: #d2bb94;
         overflow: hidden;
     }
@@ -215,15 +215,15 @@
     }
 
     .dead-or-alive {
-        margin: 0 0 4px;
-        font-size: clamp(16px, 5.5vw, 21px);
+        margin: 0 0 7px;
+        font-size: clamp(22px, 4.2vmin, 42px);
         font-weight: 900;
         letter-spacing: 1.5px;
     }
 
     .bounty-name {
-        margin: 0 0 5px;
-        font-size: clamp(20px, 7vw, 28px);
+        margin: 0 0 7px;
+        font-size: clamp(26px, 4.8vmin, 50px);
         font-weight: 900;
         letter-spacing: 0.5px;
         line-height: 1.15;
@@ -231,9 +231,9 @@
 
     /* 학과/학년/반 정보 — 이름 아래, 역할 라벨 위에 작게 */
     .wanted-class {
-        margin: 0 0 6px;
+        margin: 0 0 10px;
         font-family: 'Noto Serif KR', serif;
-        font-size: clamp(11px, 3.6vw, 14px);
+        font-size: clamp(14px, 2.4vmin, 26px);
         font-weight: 700;
         letter-spacing: 0.2px;
         color: #4a3626;
@@ -244,9 +244,9 @@
         display: flex;
         justify-content: center;
         align-items: baseline;
-        gap: 6px;
+        gap: 10px;
         margin-bottom: 10px;
-        font-size: clamp(20px, 6.5vw, 25px);
+        font-size: clamp(26px, 4.4vmin, 46px);
         font-weight: 900;
         letter-spacing: 0.5px;
     }
@@ -255,18 +255,19 @@
         display: flex;
         justify-content: space-between;
         align-items: flex-end;
-        gap: 10px;
-        padding-top: 6px;
+        gap: 14px;
+        padding-top: 10px;
         border-top: 1px solid rgba(44, 30, 22, 0.3);
         text-align: left;
     }
     .wanted-disclaimer {
         flex: 1;
-        font: bold 7px / 1.2 sans-serif;
+        font: bold 8px / 1.2 sans-serif;
         letter-spacing: -0.2px;
+        font-size: clamp(8px, 1.3vmin, 16px);
     }
     .wanted-marine {
-        font-size: 15px;
+        font-size: clamp(15px, 2.6vmin, 30px);
         font-weight: 900;
         letter-spacing: 1px;
     }
@@ -283,7 +284,7 @@
     }
     .title-word {
         font-family: 'Black Han Sans', sans-serif;
-        font-size: clamp(2rem, 8vmin, 4rem);
+        font-size: clamp(2.5rem, 12.5vmin, 9rem);
         color: #2b2420;
         opacity: 0;
         transform: translateY(-140%);
@@ -298,8 +299,9 @@
         inset: 0;
         z-index: 3;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: center;
+        padding-top: 12vmin; /* 위쪽에서 적절한 여백을 두고 정렬 */
     }
     .pledge-card {
         position: absolute;
@@ -317,10 +319,19 @@
         transition: opacity 0.3s ease, transform 0.3s ease;
     }
 
+    /* 번호 원 + 제목을 한 줄에 나란히 배치 */
+    .pledge-head {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1.6vmin;
+        margin-bottom: 1.4vmin;
+    }
     .pledge-num {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        flex: 0 0 auto;
         width: clamp(3.5rem, 12vmin, 8rem);
         height: clamp(3.5rem, 12vmin, 8rem);
         border-radius: 50%;
@@ -329,7 +340,6 @@
         font-family: 'Black Han Sans', sans-serif;
         font-size: clamp(1.8rem, 6vmin, 4.2rem);
         box-shadow: 0 0 0 0.3vmin rgba(255,255,255,0.7), 0 0.6vmin 1.4vmin rgba(0,0,0,0.15);
-        margin-bottom: 1.4vmin;
     }
     .pledge-title {
         font-family: 'Black Han Sans', sans-serif;
@@ -337,6 +347,8 @@
         color: #2b2420;
         position: relative;
         display: inline-block;
+        text-align: left;
+        word-break: keep-all;
         padding-bottom: 0.6vmin;
     }
     .pledge-title::after {
@@ -497,23 +509,31 @@
 
             <div class="pledges" id="pledges1">
                 <div class="pledge-card">
-                    <div class="pledge-num">1</div>
-                    <div class="pledge-title">급식 만족도 개선</div>
+                    <div class="pledge-head">
+                        <div class="pledge-num">1</div>
+                        <div class="pledge-title">급식 만족도 개선</div>
+                    </div>
                     <div class="pledge-desc">재학생들의 선호 메뉴 조사<br>재학생들의 의견을 급식에 반영</div>
                 </div>
                 <div class="pledge-card">
-                    <div class="pledge-num">2</div>
-                    <div class="pledge-title">점심시간 교내 시설 개방 확대</div>
+                    <div class="pledge-head">
+                        <div class="pledge-num">2</div>
+                        <div class="pledge-title">점심시간 교내 시설 개방 확대</div>
+                    </div>
                     <div class="pledge-desc">점심시간에 학생들이 더 다양한 공간과<br>시설을 이용할 수 있도록 학교 측과 협의</div>
                 </div>
                 <div class="pledge-card">
-                    <div class="pledge-num">3</div>
-                    <div class="pledge-title">시험기간 학습 환경 개선</div>
+                    <div class="pledge-head">
+                        <div class="pledge-num">3</div>
+                        <div class="pledge-title">시험기간 학습 환경 개선</div>
+                    </div>
                     <div class="pledge-desc">빈 교실을 활용한 자습 공간 마련<br>학습에 필요한 편의시설 개설 건의</div>
                 </div>
                 <div class="pledge-card">
-                    <div class="pledge-num">4</div>
-                    <div class="pledge-title">사복데이 운영 추진</div>
+                    <div class="pledge-head">
+                        <div class="pledge-num">4</div>
+                        <div class="pledge-title">사복데이 운영 추진</div>
+                    </div>
                     <div class="pledge-desc">재학생들이 교복에서 벗어나<br>자유롭게 사복을 입을 수 있는 기회 마련</div>
                 </div>
             </div>
@@ -573,23 +593,31 @@
 
             <div class="pledges" id="pledges2">
                 <div class="pledge-card">
-                    <div class="pledge-num">1</div>
-                    <div class="pledge-title">교내 e스포츠 대회 개최</div>
+                    <div class="pledge-head">
+                        <div class="pledge-num">1</div>
+                        <div class="pledge-title">교내 e스포츠 대회 개최</div>
+                    </div>
                     <div class="pledge-desc">전교생이 함께 즐기는<br>학급 대항 e스포츠 리그 개최</div>
                 </div>
                 <div class="pledge-card">
-                    <div class="pledge-num">2</div>
-                    <div class="pledge-title">건의사항 오픈채팅 개설</div>
+                    <div class="pledge-head">
+                        <div class="pledge-num">2</div>
+                        <div class="pledge-title">건의사항 오픈채팅 개설</div>
+                    </div>
                     <div class="pledge-desc">언제든 편하게 의견 내는<br>익명 건의함 상시 운영</div>
                 </div>
                 <div class="pledge-card">
-                    <div class="pledge-num">3</div>
-                    <div class="pledge-title">우산·담요·손난로 대여</div>
+                    <div class="pledge-head">
+                        <div class="pledge-num">3</div>
+                        <div class="pledge-title">우산·담요·손난로 대여</div>
+                    </div>
                     <div class="pledge-desc">학생증 지참 시 성일정보고 학생<br>누구나 무료 대여</div>
                 </div>
                 <div class="pledge-card">
-                    <div class="pledge-num">4</div>
-                    <div class="pledge-title">체육대회 종목 투표</div>
+                    <div class="pledge-head">
+                        <div class="pledge-num">4</div>
+                        <div class="pledge-title">체육대회 종목 투표</div>
+                    </div>
                     <div class="pledge-desc">전교생 사전 투표로 모두가<br>원하는 체육대회 종목 선정</div>
                 </div>
             </div>
