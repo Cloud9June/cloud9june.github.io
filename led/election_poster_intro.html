@@ -626,7 +626,19 @@
         };
 
         function resetPanel(panel) {
-            panel.querySelectorAll('.intro-line').forEach(l => l.classList.remove('drop-in', 'collapse'));
+            // intro-line은 base 상태(화면 위 -140%, opacity 0)에도 transition이 항상 걸려 있어서,
+            // 클래스만 제거하면 "이전 무너진 위치 → 화면 밖"으로 이동하는 리셋 자체가 애니메이션 되어버림.
+            // 그 상태에서 120ms 뒤 drop-in이 다시 붙으면 리셋이 끝나기도 전에 끊겨서,
+            // 다음 사이클엔 글씨가 "위에서 뚝 떨어지는" 느낌 없이 바로 튀어나오는 것처럼 보임.
+            // → 트랜지션을 잠깐 꺼서 즉시 화면 밖으로 스냅시킨 뒤 다시 켜준다.
+            const introLines = panel.querySelectorAll('.intro-line');
+            introLines.forEach(l => {
+                l.classList.remove('drop-in', 'collapse');
+                l.style.transition = 'none';
+            });
+            void panel.offsetHeight; // 강제 리플로우로 "트랜지션 없는 스냅"을 확정시킴
+            introLines.forEach(l => { l.style.transition = ''; });
+
             panel.querySelector('.flash').classList.remove('hit');
             panel.querySelector('.big-number span').classList.remove('show', 'hide');
 
