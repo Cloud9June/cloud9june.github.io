@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>원피스 수배서</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap');
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px 12px;
+      background-color: #2b2623;
+    }
+
+    /* 수배서 양피지 배경 */
+    .poster {
+      width: min(100%, 340px);
+      padding: 18px clamp(12px, 5vw, 22px) 14px;
+      background: radial-gradient(circle, #f3e4c6 55%, #d6be92 100%);
+      border: 1px solid #b59b6d;
+      box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.6),
+        inset 0 0 40px rgba(139, 105, 53, 0.25);
+      text-align: center;
+      color: #2c1e16;
+      font-family: 'Cinzel', 'Noto Serif KR', serif;
+    }
+
+    /* 상단 WANTED 타이틀 */
+    .wanted-title {
+      margin: 0 0 12px;
+      font-size: clamp(36px, 13vw, 52px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      line-height: 1;
+      transform: scaleY(1.12);
+    }
+
+    /* 세로형 사진 프레임: 가로 4, 세로 5 */
+    .photo-box {
+      width: 100%;
+      max-width: 240px;
+      aspect-ratio: 4 / 5;
+      margin: 0 auto 10px;
+      border: 3px solid #3a281d;
+      background-color: #d2bb94;
+      overflow: hidden;
+    }
+
+    .photo-box img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;      /* 원본 비율을 유지하고 잘리지 않게 표시 */
+      object-position: center; /* 가로 사진의 위아래 여백을 균등하게 배치 */
+    }
+
+    .dead-or-alive {
+      margin: 0 0 4px;
+      font-size: clamp(16px, 5.5vw, 21px);
+      font-weight: 900;
+      letter-spacing: 1.5px;
+    }
+
+    .name {
+      margin: 0 0 5px;
+      font-size: clamp(20px, 7vw, 28px);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      line-height: 1.15;
+    }
+
+    .bounty {
+      display: flex;
+      justify-content: center;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 10px;
+      font-size: clamp(20px, 6.5vw, 25px);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+    }
+
+    .berry-symbol {
+      font-size: 0.95em;
+      font-family: serif;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(44, 30, 22, 0.3);
+      text-align: left;
+    }
+
+    .disclaimer {
+      flex: 1;
+      font: bold 7px / 1.2 sans-serif;
+      letter-spacing: -0.2px;
+    }
+
+    .marine {
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+  <div class="poster">
+    <h1 class="wanted-title">WANTED</h1>
+
+    <div class="photo-box">
+      <img src="eventImg/no1_1.png" alt="수배자 사진">
+    </div>
+
+    <div class="dead-or-alive">DEAD OR ALIVE</div>
+    <div class="name">MONKEY·D·LUFFY</div>
+
+    <div class="bounty">
+      <span class="berry-symbol">฿</span>
+      <span>3,000,000,000-</span>
+    </div>
+
+    <div class="footer">
+      <div class="disclaimer">
+        KONO SAKUHIN HA FICTION DETHUNODE JITSUZAISURU JINBUTSU DANTAI SONOTA NO SOSHIKI TO DOITSU NO MEISHOU GA GEKICHU NI TOUJYOU SHITATOSHITEMO JITSUZAI NA MONOTOHA ISSAI MUKANKEIDETH.
+      </div>
+      <div class="marine">SUNGIL</div>
+    </div>
+  </div>
+</body>
+</html>
