@@ -39,8 +39,9 @@ body, html {
     display: grid;
     width: 100vw;
     height: 100vh;
-    grid-template-columns: 2fr 1fr 1fr;
-    grid-template-rows: 1fr 1fr;
+    /* grid-template-columns: 2fr 1fr 1fr; */
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    grid-template-rows: 1fr;
     gap: var(--gap);           /* 기존 2px 그대로. 바깥 padding은 추가하지 않음(기존 크기 유지) */
     background: var(--wall-bg);
     padding: 20px;
@@ -48,8 +49,8 @@ body, html {
     /* 기존: "calendar meal slide1" / "calendar d-day slide3" (4칸 분할)
        변경: 오른쪽 2열 x 2행을 election 한 칸으로 병합 */
     grid-template-areas:
-        "calendar     election     election"
-        "calendar     election     election";
+        "card     calendar     election     election"
+        "card     calendar     election     election";
 }
 
 /* ---------------- 공통 패널(카드) 스타일 ---------------- */
@@ -131,6 +132,7 @@ body, html {
 }
 
 /* ---------------- 그리드 영역 매칭 ---------------- */
+.card-area { grid-area: card; }
 .election-area  { grid-area: election; }
 .calendar-area  { grid-area: calendar; }
 
